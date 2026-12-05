@@ -206,5 +206,39 @@
   }
   setInterval(loadAll, 4000);
 </script>
+
+  <div style="max-width:440px;margin:10px auto;padding:0 16px;text-align:right">
+    <a href="javascript:void(0)" onclick="const b=document.getElementById('staffForgetBox');b.style.display=b.style.display==='none'?'block':'none';" style="color:#facc15;font-size:14px;font-weight:bold;text-decoration:none">🔑 Owner / Admin / Rider पासवर्ड भूल गए?</a>
+    <div id="staffForgetBox" style="display:none;margin-top:10px;padding:14px;background:#1e293b;border:1.5px solid #facc15;border-radius:12px;text-align:left">
+      <b style="color:#facc15;font-size:14px">📧 Gmail OTP से पासवर्ड रीसेट करें</b>
+      <select id="sfRole" style="width:100%;padding:10px;border-radius:8px;margin:8px 0;font-weight:bold">
+        <option value="owner">👑 Owner (Sudeep Biswas)</option>
+        <option value="admin">🛡️ Admin</option>
+        <option value="rider">🏍️ Rider / Driver</option>
+      </select>
+      <input id="sfId" placeholder="आपकी रजिस्टर्ड Gmail ID डालें" style="width:100%;padding:10px;border-radius:8px;margin-bottom:8px">
+      <button type="button" onclick="sendStaffGmailOtp()" style="width:100%;background:#0f172a;color:#facc15;border:1px solid #facc15;padding:10px;border-radius:8px;font-weight:bold;margin-bottom:8px">📧 Gmail पर OTP भेजें</button>
+      <div id="sfOtpArea" style="display:none">
+        <div id="sfOtpMsg" style="background:#dcfce7;color:#166534;padding:6px;border-radius:6px;font-size:12px;font-weight:bold;margin-bottom:8px"></div>
+        <input id="sfOtpIn" type="tel" maxlength="4" placeholder="4-अंकों का OTP डालें" style="width:100%;padding:10px;border-radius:8px;margin-bottom:8px">
+        <input id="sfNewPass" type="password" placeholder="नया पासवर्ड लिखें" style="width:100%;padding:10px;border-radius:8px;margin-bottom:8px">
+        <button type="button" onclick="verifyStaffGmailOtp()" style="width:100%;background:#facc15;color:#0f172a;border:none;padding:11px;border-radius:8px;font-weight:900">✅ OTP वेरिफाई कर पासवर्ड बदलें</button>
+      </div>
+    </div>
+  </div>
+  <script>
+    async function sendStaffGmailOtp() {
+      const role = document.getElementById('sfRole').value, gmail = document.getElementById('sfId').value.trim();
+      const r = await fetch('/api/auth/send-reset-otp', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ role, gmail }) });
+      const d = await r.json(); if (!d.success) { alert('❌ ' + (d.error || 'OTP नहीं जा सका')); return; }
+      document.getElementById('sfOtpArea').style.display = 'block'; document.getElementById('sfOtpMsg').innerText = '📩 ' + d.message;
+    }
+    async function verifyStaffGmailOtp() {
+      const role = document.getElementById('sfRole').value, gmail = document.getElementById('sfId').value.trim(), otp = document.getElementById('sfOtpIn').value.trim(), newPassword = document.getElementById('sfNewPass').value;
+      const r = await fetch('/api/auth/verify-reset-otp', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ role, gmail, otp, newPassword }) });
+      const d = await r.json(); if (!d.success) { alert('❌ ' + (d.error || 'गलत OTP')); return; }
+      alert('✅ ' + d.message + ' अब नए पासवर्ड से लॉगिन करें।'); document.getElementById('staffForgetBox').style.display = 'none';
+    }
+  </script>
 </body>
 </html>

@@ -39,3 +39,39 @@ function setOsmMap(lt, lg) {
   const fr = document.getElementById('osmLiveFrame');
   if (fr) fr.src = 'https://openstreetmap.org' + bbox + '&layer=mapnik&marker=' + lt + '%2C' + lg;
 }
+
+
+function openCustForget() {
+  document.getElementById('loginBox').style.display = 'none';
+  document.getElementById('regBox').style.display = 'none';
+  document.getElementById('otpArea').style.display = 'none';
+  document.getElementById('forgetBox').style.display = 'block';
+  document.getElementById('fOtpStep').style.display = 'none';
+}
+async function sendCustResetOtp() {
+  const gmail = document.getElementById('fId').value.trim().toLowerCase();
+  if (gmail.indexOf('@') === -1) { alert('⚠️ कृपया अपनी रजिस्टर्ड Gmail ID डालें'); return; }
+  const r = await fetch('/api/auth/send-reset-otp', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ role:'customer', gmail:gmail }) });
+  const d = await r.json();
+  if (!d.success) { alert('❌ ' + (d.error || 'OTP नहीं जा सका')); return; }
+  document.getElementById('fOtpStep').style.display = 'block';
+  document.getElementById('fOtpShow').innerText = '📩 ' + d.message;
+}
+async function submitCustReset() {
+  const gmail = document.getElementById('fId').value.trim().toLowerCase();
+  const otp = document.getElementById('fOtpIn').value.trim();
+  const np = document.getElementById('fNewPass').value;
+  const cp = document.getElementById('fConfirmPass').value;
+  if (np.length < 4 || np !== cp) { alert('⚠️ नया पासवर्ड कम से कम 4 अक्षर का रखें और दोनों में समान डालें'); return; }
+  const r = await fetch('/api/auth/verify-reset-otp', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ role:'customer', gmail:gmail, otp:otp, newPassword:np }) });
+  const d = await r.json();
+  if (!d.success) { alert('❌ ' + (d.error || 'गलत OTP')); return; }
+  let list = []; try { list = JSON.parse(localStorage.getItem('peepip_saved_users') || '[]'); } catch(e) {}
+  const idx = list.findIndex(u => u.gmail === gmail || u.phone === gmail);
+  if (idx !== -1) { list[idx].password = np; localStorage.setItem('peepip_saved_users', JSON.stringify(list)); }
+  alert('✅ ' + d.message + ' अब नए पासवर्ड से लॉगिन करें।');
+  document.getElementById('forgetBox').style.display = 'none';
+  showTab('login');
+  document.getElementById('lId').value = gmail;
+  document.getElementById('lPass').value = '';
+}
