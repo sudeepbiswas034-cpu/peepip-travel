@@ -90,9 +90,9 @@
 </div>
 
 <div id="appBox" style="display:none">
-  <div class="map-box">
-    <div id="liveMapCanvas" style="width:100%;height:100%;z-index:1;"></div>
-    <div id="gpsTxt" style="position:absolute;bottom:8px;left:8px;right:8px;background:rgba(15,23,42,0.9);color:#fff;padding:6px;border-radius:8px;font-size:11px;text-align:center">📡 Auto-Live GPS (3s) सक्रिय हो रहा है...</div>
+  <div class="map-box" style="position:relative;width:100%;height:260px;background:#e2e8f0;">
+    <iframe id="gMap" src="https://google.com" width="100%" height="100%" frameborder="0" style="border:0;" allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+    <div id="gpsTxt" style="position:absolute;bottom:8px;left:8px;right:8px;background:rgba(15,23,42,0.9);color:#fff;padding:6px;border-radius:8px;font-size:11px;text-align:center;z-index:10;">📡 Auto-Live GPS (3s) सक्रिय है</div>
   </div>
   <div class="sheet">
     <input id="pickup" placeholder="वर्तमान लोकेशन लोड हो रही है...">
@@ -200,13 +200,13 @@
     document.getElementById('appBox').style.display = 'block';
     document.getElementById('hamBtn').style.display = 'inline';
     document.getElementById('dUser').innerText = '👤 ' + u.name + ' (' + u.phone + ')';
-    initLiveInteractiveMap(lat, lng);
+    if(!window.mT || Date.now()-window.mT>5000){window.mT=Date.now();document.getElementById('gMap').src='https://google.com';}
     if (navigator.geolocation) {
       navigator.geolocation.watchPosition(p => {
         lat = p.coords.latitude; lng = p.coords.longitude;
         document.getElementById('pickup').value = 'Live GPS (' + lat.toFixed(4) + ', ' + lng.toFixed(4) + ')';
         document.getElementById('gpsTxt').innerText = '📡 Auto-Live GPS (3s): ' + lat.toFixed(4) + ', ' + lng.toFixed(4);
-        initLiveInteractiveMap(lat, lng);
+        if(!window.mT || Date.now()-window.mT>5000){window.mT=Date.now();document.getElementById('gMap').src='https://google.com';}
       }, () => {});
     }
   }
