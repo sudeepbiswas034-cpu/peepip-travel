@@ -213,6 +213,16 @@
     const H = cvs.height = cvs.offsetHeight || 270;
     const ctx = cvs.getContext('2d');
 
+    // तुरंत बैकग्राउंड और सड़क ग्रिड बनाना ताकि एक पल के लिए भी खाली न दिखे
+    ctx.fillStyle = '#f2efe9';
+    ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.moveTo(0, H * 0.45); ctx.lineTo(W, H * 0.55);
+    ctx.moveTo(W * 0.48, 0); ctx.lineTo(W * 0.52, H);
+    ctx.stroke();
+
     const n = Math.pow(2, cZoom);
     const exactX = (lg + 180) / 360 * n;
     const rad = lt * Math.PI / 180;
@@ -222,55 +232,36 @@
     const tileY = Math.floor(exactY);
     const offX = (exactX - tileX) * 256;
     const offY = (exactY - tileY) * 256;
-
     const centerX = W / 2;
     const centerY = H / 2;
 
+    const servers = ['a', 'b', 'c'];
     for (let dx = -1; dx <= 1; dx++) {
       for (let dy = -1; dy <= 1; dy++) {
-        const img = new Image();
+        const tx = tileX + dx;
+        const ty = tileY + dy;
         const px = centerX - offX + dx * 256;
         const py = centerY - offY + dy * 256;
+        const sub = servers[Math.abs(tx + ty) % 3];
+
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
         img.onload = () => {
           ctx.drawImage(img, px, py, 256, 256);
           drawCenterPin(ctx, centerX, centerY);
         };
-        img.src = '/api/map-tile/' + cZoom + '/' + (tileX + dx) + '/' + (tileY + dy);
+        img.onerror = () => {
+          const fallbackImg = new Image();
+          fallbackImg.onload = () => {
+            ctx.drawImage(fallbackImg, px, py, 256, 256);
+            drawCenterPin(ctx, centerX, centerY);
+          };
+          fallbackImg.src = 'https://cartocdn.com' + cZoom + '/' + tx + '/' + ty + '.png';
+        };
+        img.src = 'https://' + sub + '.tile.openstreetmap.org/' + cZoom + '/' + tx + '/' + ty + '.png';
       }
     }
     drawCenterPin(ctx, centerX, centerY);
-  }
-
-  function drawCenterPin(ctx, cx, cy) {
-    // नीला GPS रडार घेरा
-    ctx.beginPath();
-    ctx.arc(cx, cy, 18, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(59, 130, 246, 0.25)';
-    ctx.fill();
-
-    // लाल Google Map पिन
-    ctx.beginPath();
-    ctx.arc(cx, cy - 12, 9, 0, Math.PI * 2);
-    ctx.fillStyle = '#EA4335';
-    ctx.fill();
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = '#ffffff';
-    ctx.stroke();
-
-    ctx.beginPath();
-    ctx.arc(cx, cy - 12, 3.5, 0, Math.PI * 2);
-    ctx.fillStyle = '#ffffff';
-    ctx.fill();
-
-    // पिन के ऊपर जगह का नाम बैज
-    const shortName = currentPlaceLabel.split(',')[0];
-    ctx.font = 'bold 12px sans-serif';
-    const tw = ctx.measureText(shortName).width + 16;
-    ctx.fillStyle = '#0f172a';
-    ctx.fillRect(cx - tw / 2, cy - 44, tw, 20);
-    ctx.fillStyle = '#facc15';
-    ctx.textAlign = 'center';
-    ctx.fillText(shortName, cx, cy - 30);
   }
 
   function changeZoom(d) {
