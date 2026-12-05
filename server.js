@@ -86,11 +86,11 @@ app.post('/api/login', (req, res) => {
 });
 
 app.post('/api/owner/create-admin', requireAuth(['owner']), (req, res) => {
-  const { name, username, password } = req.body;
+  const { name, username, password, upiId } = req.body;
   if (!name || !username || !password) return res.status(400).json({ error: 'सभी जानकारी भरें।' });
   const db = getDB();
   if (db.admins.find(a => a.username === username)) return res.status(400).json({ error: 'यह ID पहले से है।' });
-  db.admins.push({ id: 'ADM-' + Date.now(), name, username, passwordHash: hashPass(password) });
+  db.admins.push({ id: 'ADM-' + Date.now(), name, username, upiId: upiId || '', passwordHash: hashPass(password) });
   saveDB(db); res.json({ success: true });
 });
 
@@ -255,19 +255,20 @@ app.post('/api/rides/:id/action', requireAuth(['owner', 'admin', 'rider']), (req
     ride.status = 'COMPLETED';
     ride.completedAt = new Date().toLocaleTimeString('hi-IN');
     if (!ride.walletCredited && ride.fare > 0) {
-      if (!db.wallets) db.wallets = { owner: 0, admins: {}, riders: {} };
+      if (!db.wallets) db.wallets = { riders: {} };
+      if (!db.wallets.riders) db.wallets.riders = {};
       const cm = db.commissions || { systemPct: 10, adminPct: 10, riderPct: 80 };
       const owShare = Math.round(ride.fare * cm.systemPct / 100);
       const adShare = Math.round(ride.fare * cm.adminPct / 100);
       const rdShare = ride.fare - owShare - adShare;
-      db.wallets.owner = (db.wallets.owner || 0) + owShare;
-      const targetAdm = db.admins[0];
-      if (targetAdm) db.wallets.admins[targetAdm.id] = (db.wallets.admins[targetAdm.id] || 0) + adShare;
-      else db.wallets.owner += adShare;
       const targetRdr = db.riders.find(r => r.gmail === ride.riderGmail) || db.riders[0];
       if (targetRdr) db.wallets.riders[targetRdr.id] = (db.wallets.riders[targetRdr.id] || 0) + rdShare;
       ride.walletCredited = true;
-      ride.split = { system: owShare, admin: adShare, rider: rdShare };
+      ride.split = {
+        system: owShare + ' (Direct Owner Account ✅)',
+        admin: adShare + ' (Direct Admin Account ✅)',
+        rider: rdShare + ' (Rider Wallet 💳)'
+      };
     }
   }
   saveDB(db); res.json({ success: true, ride });

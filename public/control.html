@@ -38,7 +38,7 @@
     </div>
 
     
-    <div class="card" style="background:linear-gradient(135deg,#0f172a,#1e293b);border:2px solid #facc15;">
+    <div id="riderWalletCard" class="card hidden" style="background:linear-gradient(135deg,#0f172a,#1e293b);border:2px solid #facc15;">
       <div style="display:flex;justify-content:space-between;align-items:center;">
         <h3 style="margin:0;color:#facc15;">💳 P-Travel लाइव वॉलेट</h3>
         <span id="payoutTimeBadge" style="background:#16a34a;color:#fff;padding:3px 8px;border-radius:10px;font-size:11px;font-weight:bold;">INSTANT</span>
@@ -55,7 +55,7 @@
     <div id="ownerSec" class="hidden">
       <div class="card" style="border:1px solid #facc15">
         <h3 style="margin-top:0;color:#facc15">👑 नया Admin बनाएं (केवल Owner)</h3>
-        <input id="aName" placeholder="Admin नाम"><input id="aUser" placeholder="Admin ID (जैसे: admin1)"><input id="aPass" type="password" placeholder="Admin पासवर्ड">
+        <input id="aName" placeholder="Admin नाम"><input id="aUser" placeholder="Admin ID (जैसे: admin1)"><input id="aPass" type="password" placeholder="Admin पासवर्ड"><input id="aUpi" placeholder="Admin Direct UPI ID (जैसे: admin@ybl)">
         <button class="btn" onclick="mkAdmin()">+ Admin बनाएं</button><div id="aList" style="margin-top:10px"></div>
       </div>
       <div class="card" style="border:1px solid #38bdf8">
@@ -63,7 +63,7 @@
         <input id="rName" placeholder="Rider नाम"><input id="rGmail" type="email" placeholder="Rider Gmail ID"><input id="rPass" type="password" placeholder="Rider पासवर्ड"><input id="rVeh" placeholder="गाड़ी नंबर (CG 04 AB 1234)">
         <button class="btn btn-g" onclick="mkRider()">+ Rider / Driver बनाएं</button><div id="rList" style="margin-top:10px"></div>
       </div>
-      <div class="card" style="border:1px solid #4ade80;"><h3 style="margin-top:0;color:#4ade80;">📊 कमीशन कंट्रोल % (सिर्फ Owner अधिकार)</h3><div class="grid2"><div><small>🏢 System कमीशन (%)</small><input id="cm_sys" type="number" value="10"></div><div><small>🛡️ Admin कमीशन (%)</small><input id="cm_adm" type="number" value="10"></div><div><small>🏍️ Rider कमीशन (%)</small><input id="cm_rdr" type="number" value="80"></div>
+      <div class="card" style="border:1px solid #4ade80;"><h3 style="margin-top:0;color:#4ade80;">📊 कमीशन कंट्रोल % (सिर्फ Owner अधिकार)</h3><div class="grid2"><div><small>👑 Owner Direct UPI ID</small><input id="ow_upi" value="7587464644@ybl"></div><div><small>🏢 Owner कमीशन (%)</small><input id="cm_sys" type="number" value="10"></div><div><small>🛡️ Admin कमीशन (%)</small><input id="cm_adm" type="number" value="10"></div><div><small>🏍️ Rider कमीशन (%)</small><input id="cm_rdr" type="number" value="80"></div>
    <div><small>⏱️ पेमेंट सेटलमेंट समय</small><select id="cm_time" style="margin:6px 0;"><option value="INSTANT (तुरंत)">⚡ INSTANT (तुरंत ऑटो-क्रेडिट)</option><option value="DAILY (रोज़ शाम 8 बजे)">📅 DAILY (दैनिक सेटलमेंट)</option><option value="WEEKLY (साप्ताहिक)">🗓️ WEEKLY (साप्ताहिक)</option></select></div></div><button class="btn btn-g" onclick="svComm()">✅ कमीशन % सेव करें</button></div><div class="card"><h3 style="margin-top:0">🔑 Owner पासवर्ड बदलें</h3><input id="nOPass" type="password" placeholder="नया पासवर्ड"><button class="btn" onclick="chgPass()">पासवर्ड बदलें</button></div>
     </div>
 
@@ -103,12 +103,13 @@
   function openDash() {
     document.getElementById('loginBox').classList.add('hidden'); document.getElementById('dashBox').classList.remove('hidden');
     document.getElementById('wTag').innerText = myR === 'owner' ? '👑 Sudeep Biswas (sudeepbiswas034@gmail.com) ✅' : 'लॉगिन: ' + myR.toUpperCase() + ' ✅';
+    if (myR === 'rider') document.getElementById('riderWalletCard').classList.remove('hidden');
     if (myR === 'owner') document.getElementById('ownerSec').classList.remove('hidden');
     if (myR === 'owner' || myR === 'admin') document.getElementById('mgrSec').classList.remove('hidden');
     loadAll();
   }
   async function mkAdmin() {
-    const r = await fetch('/api/owner/create-admin', { method:'POST', headers:{'Content-Type':'application/json','x-auth-token':tok}, body:JSON.stringify({name:document.getElementById('aName').value, username:document.getElementById('aUser').value, password:document.getElementById('aPass').value}) });
+    const r = await fetch('/api/owner/create-admin', { method:'POST', headers:{'Content-Type':'application/json','x-auth-token':tok}, body:JSON.stringify({name:document.getElementById('aName').value, username:document.getElementById('aUser').value, password:document.getElementById('aPass').value, upiId:document.getElementById('aUpi').value}) });
     const d = await r.json(); if (!d.success) return alert(d.error); alert('✅ Admin बन गया!'); loadAll();
   }
   async function mkRider() {
@@ -120,7 +121,7 @@
     const r = await fetch('/api/owner/change-password', { method:'POST', headers:{'Content-Type':'application/json','x-auth-token':tok}, body:JSON.stringify({newPassword:document.getElementById('nOPass').value}) });
     const d = await r.json(); if (!d.success) return alert(d.error); alert('✅ पासवर्ड बदल गया!');
   }
-  async function svComm(){const body={systemPct:document.getElementById("cm_sys").value,adminPct:document.getElementById("cm_adm").value,riderPct:document.getElementById("cm_rdr").value,payoutMode:document.getElementById("cm_time").value};const r=await fetch("/api/owner/wallet-settings",{method:"POST",headers:{"Content-Type":"application/json","x-auth-token":tok},body:JSON.stringify(body)});const d=await r.json();if(!d.success)return alert("❌ "+d.error);alert("✅ नया कमीशन बंटवारा सेव हो गया!");loadAll();}
+  async function svComm(){const body={systemPct:document.getElementById("cm_sys").value,adminPct:document.getElementById("cm_adm").value,riderPct:document.getElementById("cm_rdr").value,payoutMode:document.getElementById("cm_time").value, ownerUpi:document.getElementById("ow_upi").value};const r=await fetch("/api/owner/wallet-settings",{method:"POST",headers:{"Content-Type":"application/json","x-auth-token":tok},body:JSON.stringify(body)});const d=await r.json();if(!d.success)return alert("❌ "+d.error);alert("✅ नया कमीशन बंटवारा सेव हो गया!");loadAll();}
   async function svRates() {
     const body = { bike:document.getElementById('rt_bike').value, auto:document.getElementById('rt_auto').value, car:document.getElementById('rt_car').value, cab:document.getElementById('rt_cab').value, transport:document.getElementById('rt_transport').value };
     await fetch('/api/admin/rates', { method:'POST', headers:{'Content-Type':'application/json','x-auth-token':tok}, body:JSON.stringify(body) }); alert('✅ रेट सेव!');
