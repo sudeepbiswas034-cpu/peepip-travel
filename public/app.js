@@ -145,7 +145,7 @@ function selectDropPlace(name, dLat, dLng) {
 }
 function setOsmMap(lt, lg) {
   const d = 0.014, bbox = (lg - d).toFixed(4) + '%2C' + (lt - d).toFixed(4) + '%2C' + (lg + d).toFixed(4) + '%2C' + (lt + d).toFixed(4);
-  const fr = document.getElementById('osmLiveFrame');
+  const fr = document.getElementById('peepipDisabledOldFrame');
   if (fr) fr.src = 'https://openstreetmap.org' + bbox + '&layer=mapnik&marker=' + lt + '%2C' + lg;
 }
 async function resolveAddress(lt, lg, tag) {
