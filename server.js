@@ -119,6 +119,28 @@ app.get('/api/owner/staff', requireAuth(['owner']), (req, res) => {
     riders: db.riders.map(r => ({ id: r.id, name: r.name, gmail: r.gmail, vehicleNo: r.vehicleNo }))
   });
 });
+
+const customerOtps = {};
+app.post('/api/customer/send-otp', (req, res) => {
+  const { name, phone } = req.body;
+  if (!name || !/^[6-9]\d{9}$/.test(String(phone))) {
+    return res.status(400).json({ error: 'सही नाम और 10 अंकों का मोबाइल नंबर डालें।' });
+  }
+  const otp = Math.floor(1000 + Math.random() * 9000).toString();
+  customerOtps[phone] = { otp, name, exp: Date.now() + 300000 };
+  res.json({ success: true, demoOtp: otp, message: 'OTP भेजा गया!' });
+});
+
+app.post('/api/customer/verify-otp', (req, res) => {
+  const { phone, otp } = req.body;
+  const rec = customerOtps[phone];
+  if (!rec || Date.now() > rec.exp || rec.otp !== String(otp)) {
+    return res.status(400).json({ error: 'गलत या एक्सपायर्ड OTP!' });
+  }
+  delete customerOtps[phone];
+  res.json({ success: true, customer: { name: rec.name, phone } });
+});
+
 app.post('/api/rides', (req, res) => {
   const { customerName, phone, pickup, drop, cabType, lat, lng } = req.body;
   if (!pickup || !drop || !phone) return res.status(400).json({ error: 'सभी जानकारी भरें।' });

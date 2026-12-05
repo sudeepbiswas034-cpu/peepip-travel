@@ -71,7 +71,35 @@
   <div class="v-card" onclick="pickV('car','Peepip Car',this)"><div><b>🚗 Peepip Car</b><br><small style="color:#64748b">5 मिनट • 4-Seat AC कार</small></div><span style="background:#f1f5f9;padding:4px 8px;border-radius:8px;font-size:12px;font-weight:bold">4 सीट</span></div>
   <div class="v-card" onclick="pickV('cab','Peepip Cab',this)"><div><b>🚖 Peepip Cab</b><br><small style="color:#64748b">पूरा छत्तीसगढ़ आउटस्टेशन कैब</small></div><span style="background:#f1f5f9;padding:4px 8px;border-radius:8px;font-size:12px;font-weight:bold">Premium</span></div>
   <div class="v-card" onclick="pickV('transport','Peepip Transport',this)"><div><b>🚚 Peepip Transport</b><br><small style="color:#64748b">सामान व लोडिंग ट्रांसपोर्ट</small></div><span style="background:#f1f5f9;padding:4px 8px;border-radius:8px;font-size:12px;font-weight:bold">Goods</span></div>
-  <div class="row"><input id="cName" placeholder="आपका नाम"><input id="cPhone" placeholder="मोबाइल नंबर (10 अंक)" maxlength="10"></div>
+  
+  <div id="custAuthCard" style="background:#fefce8;border:1.5px solid #facc15;border-radius:14px;padding:12px;margin-bottom:12px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+      <b style="font-size:14px;color:#0f172a;">🔐 कस्टमर लॉगिन (OTP वेरिफिकेशन)</b>
+      <label style="font-size:12px;font-weight:bold;cursor:pointer;">
+        <input type="checkbox" id="otpToggle" checked onchange="toggleOtpMode()"> OTP चालू
+      </label>
+    </div>
+    <div id="authInputs">
+      <div class="row" style="margin:4px 0;">
+        <input id="cName" placeholder="आपका पूरा नाम">
+        <input id="cPhone" placeholder="मोबाइल नंबर (10 अंक)" maxlength="10">
+      </div>
+      <div id="otpStep1">
+        <button type="button" onclick="sendCustOtp()" style="width:100%;background:#0f172a;color:#facc15;border:none;padding:10px;border-radius:10px;font-weight:bold;font-size:13px;cursor:pointer;">📲 OTP प्राप्त करें और लॉगिन करें</button>
+      </div>
+      <div id="otpStep2" style="display:none;margin-top:8px;">
+        <div id="otpHint" style="background:#dcfce7;color:#166534;padding:6px;border-radius:6px;font-size:12px;font-weight:bold;text-align:center;margin-bottom:6px;"></div>
+        <div style="display:flex;gap:6px;">
+          <input id="cOtpInput" placeholder="4-अंकों का OTP डालें" maxlength="4" style="flex:1;padding:10px;border:1px solid #cbd5e1;border-radius:8px;text-align:center;font-weight:bold;">
+          <button type="button" onclick="verifyCustOtp()" style="background:#16a34a;color:#fff;border:none;padding:0 16px;border-radius:8px;font-weight:bold;cursor:pointer;">✅ वेरिफाई</button>
+        </div>
+      </div>
+    </div>
+    <div id="verifiedBadge" style="display:none;justify-content:space-between;align-items:center;background:#dcfce7;padding:8px 12px;border-radius:10px;">
+      <span id="verifiedText" style="font-size:13px;font-weight:bold;color:#166534;"></span>
+      <button type="button" onclick="resetCustAuth()" style="background:#0f172a;color:#fff;border:none;padding:4px 9px;border-radius:6px;font-size:11px;">बदलें</button>
+    </div>
+  </div>
   <button class="cta" id="ctaBtn" onclick="bookRide()">Peepip Bike बुक करें</button>
   <div id="myRideBox"></div>
   <div id="installBanner" style="display:none;background:#0f172a;color:#fff;padding:12px;border-radius:14px;margin-top:14px;text-align:center;border:1px solid #facc15;">
