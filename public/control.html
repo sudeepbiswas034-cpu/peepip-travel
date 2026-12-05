@@ -37,6 +37,21 @@
       <button onclick="sessionStorage.clear();location.reload()" style="background:#475569;color:#fff;border:none;padding:6px 12px;border-radius:8px;font-size:12px">लॉगआउट</button>
     </div>
 
+    
+    <div class="card" style="background:linear-gradient(135deg,#0f172a,#1e293b);border:2px solid #facc15;">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h3 style="margin:0;color:#facc15;">💳 P-Travel लाइव वॉलेट</h3>
+        <span id="payoutTimeBadge" style="background:#16a34a;color:#fff;padding:3px 8px;border-radius:10px;font-size:11px;font-weight:bold;">INSTANT</span>
+      </div>
+      <div style="font-size:28px;font-weight:900;color:#4ade80;margin:8px 0;" id="myWalletBal">₹0</div>
+      <small style="color:#cbd5e1;display:block;margin-bottom:8px;">कमीशन कटने के बाद आपकी शुद्ध कमाई (तुरंत अपने बैंक/UPI में भेजें)</small>
+      <div style="display:flex;gap:6px;">
+        <input id="wdAmt" type="number" placeholder="राशि (₹)" style="margin:0;flex:1;">
+        <input id="wdUpi" placeholder="आपकी UPI ID (@ybl/@okicici)" style="margin:0;flex:2;">
+      </div>
+      <button class="btn btn-g" style="margin-top:8px;" onclick="withdrawNow()">💸 तुरंत अपने खाते (UPI) में ट्रांसफर करें</button>
+      <div id="wdResult" style="margin-top:8px;"></div>
+    </div>
     <div id="ownerSec" class="hidden">
       <div class="card" style="border:1px solid #facc15">
         <h3 style="margin-top:0;color:#facc15">👑 नया Admin बनाएं (केवल Owner)</h3>
@@ -48,7 +63,8 @@
         <input id="rName" placeholder="Rider नाम"><input id="rGmail" type="email" placeholder="Rider Gmail ID"><input id="rPass" type="password" placeholder="Rider पासवर्ड"><input id="rVeh" placeholder="गाड़ी नंबर (CG 04 AB 1234)">
         <button class="btn btn-g" onclick="mkRider()">+ Rider / Driver बनाएं</button><div id="rList" style="margin-top:10px"></div>
       </div>
-      <div class="card" style="border:1px solid #4ade80;"><h3 style="margin-top:0;color:#4ade80;">📊 कमीशन कंट्रोल % (सिर्फ Owner अधिकार)</h3><div class="grid2"><div><small>🏢 System कमीशन (%)</small><input id="cm_sys" type="number" value="10"></div><div><small>🛡️ Admin कमीशन (%)</small><input id="cm_adm" type="number" value="10"></div><div><small>🏍️ Rider कमीशन (%)</small><input id="cm_rdr" type="number" value="80"></div></div><button class="btn btn-g" onclick="svComm()">✅ कमीशन % सेव करें</button></div><div class="card"><h3 style="margin-top:0">🔑 Owner पासवर्ड बदलें</h3><input id="nOPass" type="password" placeholder="नया पासवर्ड"><button class="btn" onclick="chgPass()">पासवर्ड बदलें</button></div>
+      <div class="card" style="border:1px solid #4ade80;"><h3 style="margin-top:0;color:#4ade80;">📊 कमीशन कंट्रोल % (सिर्फ Owner अधिकार)</h3><div class="grid2"><div><small>🏢 System कमीशन (%)</small><input id="cm_sys" type="number" value="10"></div><div><small>🛡️ Admin कमीशन (%)</small><input id="cm_adm" type="number" value="10"></div><div><small>🏍️ Rider कमीशन (%)</small><input id="cm_rdr" type="number" value="80"></div>
+   <div><small>⏱️ पेमेंट सेटलमेंट समय</small><select id="cm_time" style="margin:6px 0;"><option value="INSTANT (तुरंत)">⚡ INSTANT (तुरंत ऑटो-क्रेडिट)</option><option value="DAILY (रोज़ शाम 8 बजे)">📅 DAILY (दैनिक सेटलमेंट)</option><option value="WEEKLY (साप्ताहिक)">🗓️ WEEKLY (साप्ताहिक)</option></select></div></div><button class="btn btn-g" onclick="svComm()">✅ कमीशन % सेव करें</button></div><div class="card"><h3 style="margin-top:0">🔑 Owner पासवर्ड बदलें</h3><input id="nOPass" type="password" placeholder="नया पासवर्ड"><button class="btn" onclick="chgPass()">पासवर्ड बदलें</button></div>
     </div>
 
     <div id="mgrSec" class="hidden">
@@ -104,7 +120,7 @@
     const r = await fetch('/api/owner/change-password', { method:'POST', headers:{'Content-Type':'application/json','x-auth-token':tok}, body:JSON.stringify({newPassword:document.getElementById('nOPass').value}) });
     const d = await r.json(); if (!d.success) return alert(d.error); alert('✅ पासवर्ड बदल गया!');
   }
-  async function svComm(){const body={systemPct:document.getElementById("cm_sys").value,adminPct:document.getElementById("cm_adm").value,riderPct:document.getElementById("cm_rdr").value};const r=await fetch("/api/owner/commissions",{method:"POST",headers:{"Content-Type":"application/json","x-auth-token":tok},body:JSON.stringify(body)});const d=await r.json();if(!d.success)return alert("❌ "+d.error);alert("✅ नया कमीशन बंटवारा सेव हो गया!");loadAll();}
+  async function svComm(){const body={systemPct:document.getElementById("cm_sys").value,adminPct:document.getElementById("cm_adm").value,riderPct:document.getElementById("cm_rdr").value,payoutMode:document.getElementById("cm_time").value};const r=await fetch("/api/owner/wallet-settings",{method:"POST",headers:{"Content-Type":"application/json","x-auth-token":tok},body:JSON.stringify(body)});const d=await r.json();if(!d.success)return alert("❌ "+d.error);alert("✅ नया कमीशन बंटवारा सेव हो गया!");loadAll();}
   async function svRates() {
     const body = { bike:document.getElementById('rt_bike').value, auto:document.getElementById('rt_auto').value, car:document.getElementById('rt_car').value, cab:document.getElementById('rt_cab').value, transport:document.getElementById('rt_transport').value };
     await fetch('/api/admin/rates', { method:'POST', headers:{'Content-Type':'application/json','x-auth-token':tok}, body:JSON.stringify(body) }); alert('✅ रेट सेव!');
@@ -123,6 +139,18 @@
     const r = await fetch('/api/ai/command', { method:'POST', headers:{'Content-Type':'application/json','x-auth-token':tok}, body:JSON.stringify({command:document.getElementById('aiCmd').value}) });
     const d = await r.json(); document.getElementById('aiRep').innerText = d.reply;
   }
+  
+  async function withdrawNow() {
+    const amount = document.getElementById('wdAmt').value;
+    const upiId = document.getElementById('wdUpi').value.trim();
+    const r = await fetch('/api/wallet/withdraw', { method:'POST', headers:{'Content-Type':'application/json','x-auth-token':tok}, body:JSON.stringify({ amount, upiId }) });
+    const d = await r.json();
+    if (!d.success) return alert('❌ ' + d.error);
+    const qr = 'https://qrserver.com' + encodeURIComponent(d.upiPayLink);
+    document.getElementById('wdResult').innerHTML = '<div style="background:#fff;color:#0f172a;padding:10px;border-radius:10px;text-align:center;"><b>✅ ₹' + amount + ' सेटलमेंट तैयार!</b><img src="' + qr + '" style="margin:6px auto;display:block;"><a href="' + d.upiPayLink + '" style="background:#5f259f;color:#fff;padding:7px 12px;border-radius:8px;text-decoration:none;font-size:12px;font-weight:bold;display:inline-block;">📱 UPI ऐप से सीधे खाते में भेजें</a></div>';
+    loadAll();
+  }
+
   async function loadAll() {
     if (!tok) return;
     if (myR === 'owner') {
@@ -131,6 +159,14 @@
       document.getElementById('rList').innerHTML = (sd.riders||[]).map(r => `<div class="item">🏍️ <b>${r.name}</b> (${r.gmail}) • ${r.vehicleNo} <button class="btn btn-r" style="float:right" onclick="delU('rider','${r.id}')">हटाएं</button></div>`).join('');
     }
     const rr = await fetch('/api/rides'); const rd = await rr.json();
+    if (rd.commissions && rd.commissions.payoutMode) document.getElementById('payoutTimeBadge').innerText = rd.commissions.payoutMode;
+    if (rd.wallets) {
+      let bal = 0;
+      if (myR === 'owner') bal = rd.wallets.owner || 0;
+      else if (myR === 'admin') bal = Object.values(rd.wallets.admins || {}).reduce((a,b)=>a+b, 0);
+      else if (myR === 'rider') bal = Object.values(rd.wallets.riders || {}).reduce((a,b)=>a+b, 0);
+      document.getElementById('myWalletBal').innerText = '₹' + bal;
+    }
     if(rd.commissions&&myR==='owner'){['sys','adm','rdr'].forEach((k,i)=>{const key=['systemPct','adminPct','riderPct'][i];const el=document.getElementById('cm_'+k);if(el&&document.activeElement!==el)el.value=rd.commissions[key];});} if (rd.rates && (myR==='owner'||myR==='admin')) {
       ['bike','auto','car','cab','transport'].forEach(k => { const el=document.getElementById('rt_'+k); if(el && document.activeElement!==el) el.value=rd.rates[k]; });
       document.getElementById('sosBox').innerHTML = rd.sosAlerts.length ? rd.sosAlerts.map(s => `<div class="item" style="border-color:#ef4444">🚨 ${s.phone} - <a href="${s.mapLink}" target="_blank" style="color:#facc15">मैप</a></div>`).join('') : '<small style="color:#4ade80">✅ सब सुरक्षित है।</small>';
