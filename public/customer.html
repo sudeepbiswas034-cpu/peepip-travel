@@ -227,6 +227,14 @@
     const r = await fetch('/api/rides'); const d = await r.json();
     const ride = d.rides.find(x => x.id === activeId); if(!ride) return;
     let pay = '<div style="background:#fef9c3;padding:9px;border-radius:8px;margin-top:8px;font-size:13px">⏳ Owner द्वारा दूरी और पेमेंट अपडेट किया जा रहा है...</div>';
+    
+    if (ride.status === 'COMPLETED' && !window.rewardAlertShown) {
+      const myDone = d.rides.filter(x => x.phone === ride.phone && x.status === 'COMPLETED').length;
+      if (myDone > 0 && myDone % 10 === 0) {
+        window.rewardAlertShown = true;
+        alert('🎉 बधाई हो! आपकी ' + myDone + ' राइड्स पूरी हो गई हैं। आपको ₹5 का रिवॉर्ड मिला है!');
+      }
+    }
     if (ride.fareSetByAdmin && ride.fare > 0) {
       const upi = 'upi://pay?pa=' + UPI_ID + '&pn=Peepip%20Travel&am=' + ride.fare + '&cu=INR';
       const qr = 'https://qrserver.com' + encodeURIComponent(upi);
