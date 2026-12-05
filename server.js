@@ -27,6 +27,13 @@ const crypto = require('crypto');
 const { GoogleGenAI } = require('@google/genai');
 
 const app = express();
+
+app.use((req, res, next) => {
+    res.removeHeader('Content-Security-Policy');
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    next();
+});
+
 const PORT = process.env.PORT || 3000;
 app.set('trust proxy', true);
 app.use(express.json({ limit: '25kb' }));
