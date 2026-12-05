@@ -280,11 +280,30 @@ app.post('/api/rides/:id/cancel', (req, res) => {
     res.json({ success: true, message: 'राइड सफलतापूर्वक कैंसिल कर दी गई है', ride });
 });
 
+
+app.post('/api/rides/:id/rate', (req, res) => {
+    const db = getDB();
+    const ride = db.rides.find(r => r.id === req.params.id);
+    if (!ride) return res.status(404).json({ success: false, error: 'राइड नहीं मिली' });
+    ride.rating = Math.max(1, Math.min(5, Number(req.body.rating) || 5));
+    ride.feedback = String(req.body.feedback || '').trim();
+    ride.ratedAt = new Date().toLocaleString('hi-IN');
+    if (typeof saveDB === 'function') saveDB(db);
+    res.json({ success: true, ride });
+});
+
+app.get('/api/ratings', requireAuth(['owner', 'admin']), (req, res) => {
+    const db = getDB();
+    const ratedRides = (db.rides || []).filter(r => r.rating || r.feedback || r.status === 'COMPLETED').reverse();
+    res.json({ success: true, rides: ratedRides });
+});
+
 app.post('/api/rides/:id/action', requireAuth(['owner', 'admin', 'rider']), (req, res) => {
   const db = getDB(), ride = db.rides.find(r => r.id === req.params.id);
   if (!ride) return res.status(404).json({ error: 'राइड नहीं मिली' });
   const u = req.auth.user;
-  if (req.body.action === 'ACCEPT') { ride.status = 'ACCEPTED'; ride.driverName = u.name + ' (Verified ✅)'; ride.riderGmail = u.gmail || ''; ride.acceptedAt = new Date().toLocaleTimeString('hi-IN'); ride.vehicleNo = u.vehicleNo || 'CG 04 Peepip'; }
+  if (req.body.action === 'ACCEPT') {
+        if (u.role !== 'rider') return res.status(403).json({ error: 'राइड स्वीकार करने का अधिकार केवल राइडर (Rider) के पास है!' }); ride.status = 'ACCEPTED'; ride.driverName = u.name + ' (Verified ✅)'; ride.riderGmail = u.gmail || ''; ride.acceptedAt = new Date().toLocaleTimeString('hi-IN'); ride.vehicleNo = u.vehicleNo || 'CG 04 Peepip'; }
   else if (req.body.action === 'START') { if (ride.pin !== req.body.pin) return res.status(400).json({ error: 'गलत PIN' }); ride.status = 'ON_TRIP'; }
   else if (req.body.action === 'COMPLETE') {
     ride.status = 'COMPLETED'; ride.completedAt = new Date().toLocaleTimeString('hi-IN');
