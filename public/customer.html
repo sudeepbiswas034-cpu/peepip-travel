@@ -91,8 +91,8 @@
 
 <div id="appBox" style="display:none">
   <div class="map-box" style="position:relative;width:100%;height:260px;background:#e2e8f0;">
-    <iframe id="gMap" src="https://google.com" width="100%" height="100%" frameborder="0" style="border:0;" allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
-    <div id="gpsTxt" style="position:absolute;bottom:8px;left:8px;right:8px;background:rgba(15,23,42,0.9);color:#fff;padding:6px;border-radius:8px;font-size:11px;text-align:center;z-index:10;">📡 Auto-Live GPS (3s) सक्रिय है</div>
+    <iframe id="gMap" src="https://google.com" width="100%" height="100%" frameborder="0" style="border:0;display:block;" allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+    <div id="gpsTxt" style="position:absolute;bottom:8px;left:8px;right:8px;background:rgba(15,23,42,0.9);color:#fff;padding:6px 10px;border-radius:8px;font-size:11px;text-align:center;z-index:10;">📡 Live GPS: कापसी / पखांजूर, छत्तीसगढ़</div>
   </div>
   <div class="sheet">
     <input id="pickup" placeholder="वर्तमान लोकेशन लोड हो रही है...">
@@ -201,13 +201,29 @@
     document.getElementById('hamBtn').style.display = 'inline';
     document.getElementById('dUser').innerText = '👤 ' + u.name + ' (' + u.phone + ')';
     if(!window.mT || Date.now()-window.mT>5000){window.mT=Date.now();document.getElementById('gMap').src='https://google.com';}
+    let lastGpsSync = 0;
+    async function updatePlaceAndMap(lt, lg) {
+      lat = lt; lng = lg;
+      if (Date.now() - lastGpsSync < 4000) return;
+      lastGpsSync = Date.now();
+      document.getElementById('gMap').src = 'https://google.com' + lt + ',' + lg + '&t=&z=15&ie=UTF8&iwloc=&output=embed';
+      try {
+        const res = await fetch('https://openstreetmap.org' + lt + '&lon=' + lg + '&zoom=14');
+        const geo = await res.json();
+        const addr = geo.address || {};
+        const placeName = [addr.village || addr.town || addr.suburb || addr.city || 'कापसी', addr.state_district || addr.county || 'कांकेर', addr.state || 'छत्तीसगढ़'].filter(Boolean).join(', ');
+        const pBox = document.getElementById('pickup');
+        if (pBox && document.activeElement !== pBox) pBox.value = placeName;
+        document.getElementById('gpsTxt').innerText = '📍 ' + placeName + ' (' + lt.toFixed(4) + ', ' + lg.toFixed(4) + ')';
+      } catch (e) {
+        document.getElementById('pickup').value = 'छत्तीसगढ़ लाइव लोकेशन (' + lt.toFixed(4) + ', ' + lg.toFixed(4) + ')';
+        document.getElementById('gpsTxt').innerText = '📡 Live GPS: ' + lt.toFixed(4) + ', ' + lg.toFixed(4);
+      }
+    }
+    updatePlaceAndMap(lat, lng);
     if (navigator.geolocation) {
-      navigator.geolocation.watchPosition(p => {
-        lat = p.coords.latitude; lng = p.coords.longitude;
-        document.getElementById('pickup').value = 'Live GPS (' + lat.toFixed(4) + ', ' + lng.toFixed(4) + ')';
-        document.getElementById('gpsTxt').innerText = '📡 Auto-Live GPS (3s): ' + lat.toFixed(4) + ', ' + lng.toFixed(4);
-        if(!window.mT || Date.now()-window.mT>5000){window.mT=Date.now();document.getElementById('gMap').src='https://google.com';}
-      }, () => {});
+      navigator.geolocation.watchPosition(p => updatePlaceAndMap(p.coords.latitude, p.coords.longitude), () => {}, { enableHighAccuracy: true });
+      setInterval(() => navigator.geolocation.getCurrentPosition(p => updatePlaceAndMap(p.coords.latitude, p.coords.longitude), () => {}), 4000);
     }
   }
 
