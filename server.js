@@ -1,18 +1,19 @@
 
-function calculatePeepipFare(vehicle, kmInput) {
+function calculatePeepipFare(vehicle, kmInput, seatsInput) {
     const v = String(vehicle || 'bike').toLowerCase();
     const km = Math.max(1, Number(kmInput) || 1);
+    const seats = Math.max(1, Math.min(3, Number(seatsInput) || 1));
     if (v === 'bike') {
         if (km <= 5) return 55;
         if (km < 8) return Math.round(55 + (km - 5) * 8);
-        return Math.round(km * 7); // 8km se 7rs/km
+        return Math.round(km * 7);
     }
     if (v === 'auto') {
-        if (km <= 5) return 55;
-        return Math.round(55 + (km - 5) * 10);
+        const singleSeatFare = km <= 5 ? 55 : Math.round(55 + (km - 5) * 10);
+        return singleSeatFare * seats;
     }
     if (v === 'car' || v === 'transport' || v === 'parcel') {
-        return Math.round(km * 20); // 1km = 20rs
+        return Math.round(km * 20);
     }
     return 55;
 }
