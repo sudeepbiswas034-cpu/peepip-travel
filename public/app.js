@@ -74,7 +74,7 @@ async function loginUser() {
 
 function verifyOtpNow() {
   if (document.getElementById('gCode').value.trim() !== savedOtp) { alert('❌ गलत OTP'); return; }
-  sessionStorage.setItem('ppt_u', JSON.stringify(pendingUser));
+  localStorage.setItem('ppt_u', JSON.stringify(pendingUser));
   openApp(pendingUser);
 }
 function openCustForget() {
@@ -178,5 +178,5 @@ async function openTab(t) {
   else if (t === 'rew') { ti.innerText = '🎁 My Reward (10 Rides = ₹5)'; bo.innerHTML = 'हर <b>10 राइड</b> पूरी होने पर <b>₹5 का रिवॉर्ड अलर्ट</b> मिलेगा'; }
   else { ti.innerText = 'ℹ️ Peepip Travel'; bo.innerHTML = 'इमरजेंसी: <a href="tel:112"><b>112</b></a> | ईमेल: <b>sudeepbiswas034@gmail.com</b>'; }
 }
-try { curUser = JSON.parse(sessionStorage.getItem('ppt_u') || 'null'); } catch(e) {}
+try { curUser = JSON.parse(localStorage.getItem('ppt_u') || 'null'); } catch(e) {}
 if (curUser && curUser.phone) openApp(curUser);
