@@ -13,7 +13,7 @@
     .btn-y{background:#facc15;color:#0f172a;font-size:16px;font-weight:900}
     .map-box{position:relative;width:100%;height:240px;background:#0f172a}
     .sheet{max-width:520px;margin:-10px auto 0;background:#fff;border-radius:20px 20px 0 0;padding:16px;position:relative}
-    .v-card{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border:1.5px solid #e2e8f0;border-radius:12px;margin-bottom:8px}
+    .v-card{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border:1.5px solid #e2e8f0;border-radius:12px;margin-bottom:8px;cursor:pointer}
     .v-card.active{border:2px solid #0f172a;background:#fefce8}
   </style>
 </head>
@@ -44,7 +44,7 @@
     <span style="background:#0f172a;color:#facc15;padding:2px 8px;border-radius:6px">P</span> पीपिप ट्रैवल
   </div>
   <div style="display:flex;align-items:center;gap:8px;position:relative">
-    <button class="sos" onclick="alert('🚨 इमरजेंसी सहायता: 112 पर कॉल करें या लाइव लोकेशन शेयर करें!')">🆘 SOS</button>
+    <button class="sos" onclick="alert('🚨 इमरजेंसी सहायता: 112 पर कॉल करें!')">🆘 SOS</button>
     <button onclick="const m=document.getElementById('dotM');m.style.display=m.style.display==='block'?'none':'block'" style="background:#0f172a;color:#facc15;border:none;width:32px;height:32px;border-radius:50%;font-weight:bold">⋮</button>
     <div id="dotM" style="display:none;position:absolute;top:38px;right:0;background:#fff;border:1px solid #cbd5e1;border-radius:10px;width:180px;box-shadow:0 4px 12px rgba(0,0,0,0.2)">
       <a href="/control.html?role=owner" style="display:block;padding:10px;color:#0f172a;text-decoration:none;font-weight:bold;font-size:13px">👑 Owner लॉगिन</a>
@@ -57,18 +57,19 @@
 <div id="gateBox" style="padding:0 14px">
   <div class="card">
     <div style="width:60px;height:60px;background:#0f172a;color:#facc15;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:900;margin:0 auto 10px">P</div>
-    <h2 style="margin:0 0 6px">कस्टमर लॉगिन (SMS OTP)</h2>
+    <h2 style="margin:0 0 6px">कस्टमर लॉगिन (OTP)</h2>
     <p style="margin:0 0 16px;color:#64748b;font-size:13px">आगे बढ़ने के लिए अपना पूरा नाम और 10 अंकों का मोबाइल नंबर डालें</p>
     <input id="gName" placeholder="आपका पूरा नाम लिखें">
     <input id="gPhone" type="tel" maxlength="10" placeholder="10 अंकों का मोबाइल नंबर">
-    <button id="gBtn" type="button" class="btn" onclick="sendOtpNow()">📲 SMS पर OTP भेजें</button>
+    <button type="button" class="btn" onclick="sendOtpNow()">📲 OTP प्राप्त करें</button>
     <div id="otpArea" style="display:none;margin-top:14px;padding-top:14px;border-top:1px dashed #cbd5e1">
-      <div id="otpMsg" style="background:#dcfce7;color:#166534;padding:8px;border-radius:8px;font-size:13px;font-weight:bold;margin-bottom:10px"></div>
+      <div id="otpMsg" style="background:#dcfce7;color:#166534;padding:8px;border-radius:8px;font-size:14px;font-weight:bold;margin-bottom:10px"></div>
       <input id="gCode" type="tel" maxlength="4" placeholder="4-अंकों का OTP डालें" style="text-align:center;font-size:18px;letter-spacing:4px;border-color:#16a34a">
       <button type="button" class="btn btn-y" onclick="verifyOtpNow()">✅ OTP वेरिफाई करें और अंदर जाएं</button>
     </div>
   </div>
 </div>
+
 <div id="appBox" style="display:none">
   <div class="map-box">
     <iframe id="gMap" src="https://google.com" style="width:100%;height:100%;border:0"></iframe>
@@ -86,11 +87,29 @@
     <div id="rideStatus"></div>
   </div>
 </div>
-
 <script>
   let curUser = null, vType = 'bike', rId = null, lat = 20.0999, lng = 80.7113, savedOtp = '';
   try { curUser = JSON.parse(sessionStorage.getItem('ppt_u') || 'null'); } catch(e) {}
   if (curUser && curUser.phone) openApp(curUser);
+
+  function sendOtpNow() {
+    const name = document.getElementById('gName').value.trim();
+    const phone = document.getElementById('gPhone').value.trim();
+    if (name.length < 2) { alert('⚠️ कृपया पहले अपना पूरा नाम लिखें!'); return; }
+    if (phone.length !== 10 || isNaN(phone)) { alert('⚠️ कृपया 10 अंकों का सही मोबाइल नंबर डालें!'); return; }
+    savedOtp = String(Math.floor(1000 + Math.random() * 9000));
+    document.getElementById('otpArea').style.display = 'block';
+    document.getElementById('otpMsg').innerText = '📩 ' + name + ' जी (+91-' + phone + '), आपका सुरक्षा OTP है: ' + savedOtp;
+    document.getElementById('gCode').focus();
+  }
+
+  function verifyOtpNow() {
+    const code = document.getElementById('gCode').value.trim();
+    if (code !== savedOtp) { alert('❌ गलत OTP! कृपया ऊपर दिखाया गया 4-अंकों का OTP डालें।'); return; }
+    const u = { name: document.getElementById('gName').value.trim(), phone: document.getElementById('gPhone').value.trim() };
+    sessionStorage.setItem('ppt_u', JSON.stringify(u));
+    openApp(u);
+  }
 
   function openApp(u) {
     curUser = u;
@@ -107,31 +126,6 @@
     }
   }
 
-  
-  
-  let savedOtp = '';
-  function sendOtpNow() {
-    const name = document.getElementById('gName').value.trim();
-    const phone = document.getElementById('gPhone').value.trim();
-    if (name.length < 2) { alert('⚠️ कृपया पहले अपना पूरा नाम लिखें!'); return; }
-    if (phone.length !== 10 || isNaN(phone)) { alert('⚠️ कृपया 10 अंकों का सही मोबाइल नंबर डालें!'); return; }
-
-    savedOtp = String(Math.floor(1000 + Math.random() * 9000));
-    document.getElementById('otpArea').style.display = 'block';
-    document.getElementById('otpMsg').innerText = '📩 ' + name + ' जी (+91-' + phone + '), आपका सुरक्षा OTP है: ' + savedOtp;
-    document.getElementById('gCode').focus();
-  }
-
-  function verifyOtpNow() {
-    const code = document.getElementById('gCode').value.trim();
-    if (code !== savedOtp) { alert('❌ गलत OTP! कृपया ऊपर दिखाया गया 4-अंकों का OTP डालें।'); return; }
-    const u = { name: document.getElementById('gName').value.trim(), phone: document.getElementById('gPhone').value.trim() };
-    sessionStorage.setItem('ppt_u', JSON.stringify(u));
-    openApp(u);
-  }
-
-
-
   function selV(t, l, el) {
     document.querySelectorAll('.v-card').forEach(x => x.classList.remove('active'));
     el.classList.add('active'); vType = t;
@@ -143,17 +137,47 @@
     if (!drop) { alert('कृपया ड्रॉप लोकेशन लिखें!'); return; }
     const r = await fetch('/api/rides', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ customerName: curUser.name, phone: curUser.phone, pickup: document.getElementById('pickup').value, drop, cabType: vType, lat, lng }) });
     const d = await r.json();
-    if (d.success) { rId = d.ride.id; document.getElementById('rideStatus').innerHTML = '<div style="background:#eff6ff;padding:12px;border-radius:12px;margin-top:10px"><b>✅ बुकिंग सफल! ID: ' + d.ride.id + '</b><br>राइड PIN: <b>' + d.ride.pin + '</b></div>'; }
+    if (d.success) { rId = d.ride.id; pollRide(); }
   }
 
-  function openTab(t) {
+  async function pollRide() {
+    if (!rId) return;
+    const r = await fetch('/api/rides'); const d = await r.json();
+    const ride = d.rides.find(x => x.id === rId);
+    if (!ride) return;
+    if (ride.status === 'COMPLETED' && !window.rewShown) {
+      const done = d.rides.filter(x => x.phone === ride.phone && x.status === 'COMPLETED').length;
+      if (done > 0 && done % 10 === 0) { window.rewShown = true; alert('🎉 बधाई हो! आपकी ' + done + ' राइड्स पूरी हो गईं — आपको ₹5 का रिवॉर्ड मिला है!'); }
+    }
+    let payHtml = '<small>⏳ Owner द्वारा किराया तय किया जा रहा है...</small>';
+    if (ride.fareSetByAdmin && ride.fare > 0) {
+      const upi = 'upi://pay?pa=7587464644@ybl&pn=Peepip%20Travel&am=' + ride.fare + '&cu=INR';
+      const qr = 'https://qrserver.com' + encodeURIComponent(upi);
+      payHtml = '<div style="text-align:center;margin-top:8px"><b>कुल किराया: ₹' + ride.fare + ' (' + ride.distance + ' KM)</b><img src="' + qr + '" style="display:block;margin:6px auto"><a href="' + upi + '" style="background:#5f259f;color:#fff;padding:8px 14px;border-radius:8px;text-decoration:none;font-weight:bold;display:inline-block">📱 UPI से पे करें</a></div>';
+    }
+    document.getElementById('rideStatus').innerHTML = '<div style="background:#eff6ff;padding:12px;border-radius:12px;margin-top:10px"><b>' + ride.id + ' (' + ride.cabType + ')</b> • ' + ride.status + '<br>राइड PIN: <b style="background:#fde047;padding:2px 6px">' + ride.pin + '</b><br>' + payHtml + '</div>';
+  }
+  setInterval(pollRide, 3000);
+
+  async function openTab(t) {
     document.getElementById('sideDrawer').style.display = 'none';
     document.getElementById('mModal').style.display = 'block';
     const ti = document.getElementById('mTitle'), bo = document.getElementById('mBody');
     if (t === 'pay') { ti.innerText = '💳 Payment'; bo.innerHTML = 'UPI ID: <b>7587464644@ybl</b>'; }
-    else if (t === 'rew') { ti.innerText = '🎁 My Reward'; bo.innerHTML = 'हर <b>10 राइड</b> पूरी होने पर <b>₹5 का रिवॉर्ड अलर्ट</b> मिलेगा!'; }
-    else if (t === 'safe') { ti.innerText = '🛡️ Safety'; bo.innerHTML = '4-अंकों का राइड PIN और 24/7 लाइव GPS सुरक्षा सक्रिय है।'; }
-    else { ti.innerText = 'ℹ️ Peepip Travel'; bo.innerHTML = 'सहायता के लिए: sudeepbiswas034@gmail.com | इमरजेंसी: 112'; }
+    else if (t === 'rides') {
+      ti.innerText = '🚖 My Rides';
+      const r = await fetch('/api/rides'); const d = await r.json();
+      const list = d.rides.filter(x => x.phone === curUser.phone);
+      bo.innerHTML = list.length ? list.map(x => '<div style="border:1px solid #cbd5e1;padding:8px;border-radius:8px;margin-bottom:6px"><b>' + x.id + '</b> • ' + x.status + '<br><small>' + x.pickup + ' ➔ ' + x.drop + ' | ₹' + x.fare + '</small></div>').join('') : 'अभी कोई राइड नहीं।';
+    }
+    else if (t === 'rew') {
+      ti.innerText = '🎁 My Reward (10 Rides = ₹5)';
+      const r = await fetch('/api/rides'); const d = await r.json();
+      const done = d.rides.filter(x => x.phone === curUser.phone && x.status === 'COMPLETED').length;
+      bo.innerHTML = 'पूरी राइड्स: <b>' + done + '</b><br>कुल रिवॉर्ड: <b style="color:green">₹' + (Math.floor(done/10)*5) + '</b><br><small>हर 10 राइड पर ₹5 का रिवॉर्ड अलर्ट!</small>';
+    }
+    else if (t === 'safe') { ti.innerText = '🛡️ Safety'; bo.innerHTML = '4-अंकों का राइड PIN और 3-सेकंड ऑटो-लाइव GPS सुरक्षा सक्रिय है।'; }
+    else { ti.innerText = '❓ Help'; bo.innerHTML = 'ईमेल: sudeepbiswas034@gmail.com | इमरजेंसी: 112'; }
   }
 </script>
 </body>
