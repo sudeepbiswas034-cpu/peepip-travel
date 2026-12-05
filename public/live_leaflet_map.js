@@ -224,7 +224,7 @@
         }
 
         // Server ke bookings/state API se latest status layein
-        const endpoints = ['/api/bookings', '/api/rides', '/api/state'];
+        const endpoints = ['/api/state', '/api/rides', '/api/bookings'];
         for (const ep of endpoints) {
             try {
                 const res = await fetch(ep);
@@ -256,3 +256,28 @@
         setInterval(syncActiveRideFromServer, 3000);
     });
 })();
+
+window.cancelCustomerRide = async function(rideId) {
+    if (!rideId) return;
+    if (!confirm('क्या आप वाकई इस राइड को कैंसिल करना चाहते हैं?')) return;
+    try {
+        const res = await fetch('/api/rides/' + encodeURIComponent(rideId) + '/cancel', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' }
+        });
+        const data = await res.json();
+        if (data && data.success) {
+            localStorage.removeItem('ppt_active_ride');
+            const box = document.getElementById('rideStatus');
+            if (box) {
+                box.innerHTML = '<div style="background:#fee2e2;border:2px solid #dc2626;color:#991b1b;padding:12px;border-radius:12px;margin-top:10px;text-align:center;"><b>❌ राइड कैंसिल कर दी गई है</b><br><small>आप फिर से नई राइड बुक कर सकते हैं।</small></div>';
+            }
+            const btn = document.getElementById('bookBtn');
+            if (btn) btn.style.display = 'block';
+        } else {
+            alert('❌ ' + ((data && data.error) || 'कैंसिल करने में समस्या आई'));
+        }
+    } catch (e) {
+        alert('नेटवर्क एरर, कृपया पुनः प्रयास करें');
+    }
+};

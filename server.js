@@ -245,6 +245,21 @@ app.post('/api/rides/:id/set-fare', requireAuth(['owner', 'admin']), (req, res) 
   ride.fareSetByAdmin = true; if (ride.status === 'WAITING_OWNER_APPROVAL') ride.status = 'FARE_CONFIRMED';
   saveDB(db); res.json({ success: true, ride });
 });
+
+// --- CUSTOMER CANCEL RIDE API ---
+app.post('/api/rides/:id/cancel', (req, res) => {
+    const db = getDB();
+    const ride = db.rides.find(r => r.id === req.params.id);
+    if (!ride) return res.status(404).json({ success: false, error: 'राइड नहीं मिली' });
+    if (ride.status === 'ON_TRIP' || ride.status === 'COMPLETED') {
+        return res.status(400).json({ success: false, error: 'यात्रा शुरू होने के बाद कैंसिल नहीं हो सकती' });
+    }
+    ride.status = 'CANCELLED';
+    ride.cancelledAt = new Date().toLocaleTimeString('hi-IN');
+    if (typeof saveDB === 'function') saveDB(db);
+    res.json({ success: true, message: 'राइड सफलतापूर्वक कैंसिल कर दी गई है', ride });
+});
+
 app.post('/api/rides/:id/action', requireAuth(['owner', 'admin', 'rider']), (req, res) => {
   const db = getDB(), ride = db.rides.find(r => r.id === req.params.id);
   if (!ride) return res.status(404).json({ error: 'राइड नहीं मिली' });
