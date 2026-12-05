@@ -38,6 +38,15 @@
     </div>
 
     
+    
+    <div id="riderRouteCard" class="card hidden" style="border:1px solid #38bdf8;">
+      <h3 style="margin-top:0;color:#38bdf8;">🧭 My Route (घर वापसी की सवारी)</h3>
+      <small style="color:#cbd5e1;">अपनी घर वापसी का शहर/इलाका डालें ताकि उस रूट की राइड्स सबसे ऊपर दिखें:</small>
+      <div style="display:flex;gap:6px;margin-top:6px;">
+        <input id="myHomeRoute" placeholder="जैसे: कापसी, कांकेर, रायपुर..." style="margin:0;">
+        <button class="btn" style="width:auto;padding:0 14px;" onclick="saveHomeRoute()">सेट करें</button>
+      </div>
+    </div>
     <div id="riderWalletCard" class="card hidden" style="background:linear-gradient(135deg,#0f172a,#1e293b);border:2px solid #facc15;">
       <div style="display:flex;justify-content:space-between;align-items:center;">
         <h3 style="margin:0;color:#facc15;">💳 P-Travel लाइव वॉलेट</h3>
@@ -103,7 +112,7 @@
   function openDash() {
     document.getElementById('loginBox').classList.add('hidden'); document.getElementById('dashBox').classList.remove('hidden');
     document.getElementById('wTag').innerText = myR === 'owner' ? '👑 Sudeep Biswas (sudeepbiswas034@gmail.com) ✅' : 'लॉगिन: ' + myR.toUpperCase() + ' ✅';
-    if (myR === 'rider') document.getElementById('riderWalletCard').classList.remove('hidden');
+    if (myR === 'rider') { document.getElementById('riderWalletCard').classList.remove('hidden'); document.getElementById('riderRouteCard').classList.remove('hidden'); document.getElementById('myHomeRoute').value = localStorage.getItem('rider_home_route') || ''; }
     if (myR === 'owner') document.getElementById('ownerSec').classList.remove('hidden');
     if (myR === 'owner' || myR === 'admin') document.getElementById('mgrSec').classList.remove('hidden');
     loadAll();
@@ -166,6 +175,11 @@
     }, () => {}, { enableHighAccuracy: true, maximumAge: 0 });
   }
 
+  function saveHomeRoute() {
+    localStorage.setItem('rider_home_route', document.getElementById('myHomeRoute').value.trim());
+    alert('✅ आपका घर वापसी रूट सेव हो गया है!');
+    loadAll();
+  }
   async function loadAll() {
     if (!tok) return;
     if (myR === 'owner') {

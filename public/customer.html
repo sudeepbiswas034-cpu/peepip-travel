@@ -60,6 +60,17 @@
     <hr style="border:0;border-top:1px solid #e2e8f0;margin:2px 0">
     <div class="in-row">🔴 <input id="drop" placeholder="कहाँ जाना है? (Drop Location लिखें)"></div>
   </div>
+  
+  <!-- Saved Places (Home & Work) + Multi-Stop -->
+  <div style="display:flex;gap:6px;margin-bottom:8px;overflow-x:auto;">
+    <button type="button" onclick="useSavedPlace('home')" style="background:#e0f2fe;color:#0369a1;border:1px solid #bae6fd;padding:6px 11px;border-radius:14px;font-size:12px;font-weight:bold;white-space:nowrap;cursor:pointer;">🏠 Home</button>
+    <button type="button" onclick="useSavedPlace('work')" style="background:#f3e8ff;color:#6b21a8;border:1px solid #e9d5ff;padding:6px 11px;border-radius:14px;font-size:12px;font-weight:bold;white-space:nowrap;cursor:pointer;">🏢 Work</button>
+    <button type="button" onclick="toggleStopBox()" style="background:#fef3c7;color:#92400e;border:1px solid #fde68a;padding:6px 11px;border-radius:14px;font-size:12px;font-weight:bold;white-space:nowrap;cursor:pointer;">➕ रास्ता स्टॉप (Stop)</button>
+    <button type="button" onclick="openMenuTab('powerpass')" style="background:#dcfce7;color:#166534;border:1px solid #bbf7d0;padding:6px 11px;border-radius:14px;font-size:12px;font-weight:bold;white-space:nowrap;cursor:pointer;">⚡ Power Pass</button>
+  </div>
+  <div id="extraStopRow" style="display:none;margin-bottom:8px;background:#fffbeb;padding:8px 12px;border-radius:10px;border:1px dashed #f59e0b;">
+    🟡 <input id="midStop" placeholder="बीच में कहाँ रुकना है? (Optional Stop)" style="border:none;background:transparent;width:88%;outline:none;font-size:13px;font-weight:600;">
+  </div>
   <div class="chips">
     <span onclick="document.getElementById('drop').value='रेलवे स्टेशन'">🚉 रेलवे स्टेशन</span>
     <span onclick="document.getElementById('drop').value='बस स्टैंड'">🚌 बस स्टैंड</span>
@@ -70,7 +81,7 @@
   <div class="v-card" onclick="pickV('auto','Peepip Auto',this)"><div><b>🛺 Peepip Auto</b><br><small style="color:#64748b">4 मिनट • 3-Seat ऑटो सेवा</small></div><span style="background:#f1f5f9;padding:4px 8px;border-radius:8px;font-size:12px;font-weight:bold">3 सीट</span></div>
   <div class="v-card" onclick="pickV('car','Peepip Car',this)"><div><b>🚗 Peepip Car</b><br><small style="color:#64748b">5 मिनट • 4-Seat AC कार</small></div><span style="background:#f1f5f9;padding:4px 8px;border-radius:8px;font-size:12px;font-weight:bold">4 सीट</span></div>
   <div class="v-card" onclick="pickV('cab','Peepip Cab',this)"><div><b>🚖 Peepip Cab</b><br><small style="color:#64748b">पूरा छत्तीसगढ़ आउटस्टेशन कैब</small></div><span style="background:#f1f5f9;padding:4px 8px;border-radius:8px;font-size:12px;font-weight:bold">Premium</span></div>
-  <div class="v-card" onclick="pickV('transport','Peepip Transport',this)"><div><b>🚚 Peepip Transport</b><br><small style="color:#64748b">सामान व लोडिंग ट्रांसपोर्ट</small></div><span style="background:#f1f5f9;padding:4px 8px;border-radius:8px;font-size:12px;font-weight:bold">Goods</span></div>
+  <div class="v-card" onclick="pickV('transport','Peepip Transport',this)"><div><b>🚚 Peepip Transport</b><br><small style="color:#64748b">📦 Parcel डिलीवरी व लोडिंग ट्रांसपोर्ट</small></div><span style="background:#f1f5f9;padding:4px 8px;border-radius:8px;font-size:12px;font-weight:bold">Goods</span></div>
   
   <div id="custAuthCard" style="background:#fefce8;border:1.5px solid #facc15;border-radius:14px;padding:12px;margin-bottom:12px;">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
