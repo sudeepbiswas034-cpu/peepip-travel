@@ -298,6 +298,19 @@ app.get('/api/ratings', requireAuth(['owner', 'admin']), (req, res) => {
     res.json({ success: true, rides: ratedRides });
 });
 
+
+// --- CUSTOMER PAYMENT STATUS API ---
+app.post('/api/rides/:id/pay', (req, res) => {
+    const db = getDB();
+    const ride = db.rides.find(r => r.id === req.params.id);
+    if (!ride) return res.status(404).json({ success: false, error: 'राइड नहीं मिली' });
+    ride.paymentMode = req.body.paymentMode || 'UPI';
+    ride.paymentStatus = 'PAID';
+    ride.paidAt = new Date().toLocaleTimeString('hi-IN');
+    if (typeof saveDB === 'function') saveDB(db);
+    res.json({ success: true, message: 'पेमेंट कन्फर्म हो गया है!', ride });
+});
+
 app.post('/api/rides/:id/action', requireAuth(['owner', 'admin', 'rider']), (req, res) => {
   const db = getDB(), ride = db.rides.find(r => r.id === req.params.id);
   if (!ride) return res.status(404).json({ error: 'राइड नहीं मिली' });
