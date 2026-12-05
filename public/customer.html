@@ -3,6 +3,8 @@
 <head>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>पीपिप ट्रैवल | PPIP TRAVEL</title>
+  <link rel="stylesheet" href="https://cloudflare.com" />
+  <script src="https://cloudflare.com"></script>
   <link rel="stylesheet" href="https://unpkg.com" />
   <script src="https://unpkg.com"></script>
   <style>
@@ -90,9 +92,10 @@
 </div>
 
 <div id="appBox" style="display:none">
-  <div class="map-box" style="position:relative;width:100%;height:260px;background:#e2e8f0;">
-    <iframe id="gMap" src="https://google.com" width="100%" height="100%" frameborder="0" style="border:0;display:block;" allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
-    <div id="gpsTxt" style="position:absolute;bottom:8px;left:8px;right:8px;background:rgba(15,23,42,0.9);color:#fff;padding:6px 10px;border-radius:8px;font-size:11px;text-align:center;z-index:10;">📡 Live GPS: कापसी / पखांजूर, छत्तीसगढ़</div>
+  <div class="map-box" style="position:relative;width:100%;height:260px;background:#cbd5e1;overflow:hidden;">
+    <div id="realMapDiv" style="width:100%;height:100%;z-index:1;"></div>
+    <a id="openGMapLink" href="https://google.com" target="_blank" style="position:absolute;top:10px;right:10px;z-index:500;background:#fff;color:#0f172a;padding:6px 10px;border-radius:12px;font-size:11px;font-weight:bold;text-decoration:none;box-shadow:0 2px 6px rgba(0,0,0,0.3);">🗺️ Google Maps में खोलें</a>
+    <div id="gpsTxt" style="position:absolute;bottom:8px;left:8px;right:8px;background:rgba(15,23,42,0.9);color:#fff;padding:6px 10px;border-radius:8px;font-size:11px;text-align:center;z-index:500;">📍 कापसी, कांकेर, छत्तीसगढ़ (Live GPS)</div>
   </div>
   <div class="sheet">
     <input id="pickup" placeholder="वर्तमान लोकेशन लोड हो रही है...">
@@ -201,29 +204,60 @@
     document.getElementById('hamBtn').style.display = 'inline';
     document.getElementById('dUser').innerText = '👤 ' + u.name + ' (' + u.phone + ')';
     if(!window.mT || Date.now()-window.mT>5000){window.mT=Date.now();document.getElementById('gMap').src='https://google.com';}
-    let lastGpsSync = 0;
-    async function updatePlaceAndMap(lt, lg) {
+    let lastGpsSync = 0, lMap = null, lPin = null;
+    const cgTowns = [
+      { n: 'कापसी, कांकेर, छत्तीसगढ़', lt: 20.0999, lg: 80.7113 },
+      { n: 'पखांजूर, कांकेर, छत्तीसगढ़', lt: 20.0465, lg: 80.7032 },
+      { n: 'कांकेर, छत्तीसगढ़', lt: 20.2719, lg: 81.4932 },
+      { n: 'रायपुर, छत्तीसगढ़', lt: 21.2514, lg: 81.6296 },
+      { n: 'दुर्ग-भिलाई, छत्तीसगढ़', lt: 21.1904, lg: 81.2849 },
+      { n: 'बिलासपुर, छत्तीसगढ़', lt: 22.0797, lg: 82.1409 },
+      { n: 'जगदलपुर, छत्तीसगढ़', lt: 19.0748, lg: 82.0080 }
+    ];
+    function getNearestTown(lt, lg) {
+      let b = cgTowns[0], md = 9999;
+      cgTowns.forEach(c => { const d = Math.hypot(c.lt - lt, c.lg - lg); if (d < md) { md = d; b = c; } });
+      return b.n;
+    }
+
+    function drawRealMap(lt, lg, label) {
+      if (!window.L) return;
+      if (!lMap) {
+        lMap = L.map('realMapDiv').setView([lt, lg], 15);
+        L.tileLayer('https://google.com{x}&y={y}&z={z}', { maxZoom: 20, attribution: 'Google Maps' }).addTo(lMap);
+        lPin = L.marker([lt, lg]).addTo(lMap).bindPopup('📍 ' + label).openPopup();
+      } else {
+        lMap.setView([lt, lg], lMap.getZoom());
+        if (lPin) lPin.setLatLng([lt, lg]).setPopupContent('📍 ' + label);
+      }
+      setTimeout(() => { if (lMap) lMap.invalidateSize(); }, 250);
+    }
+
+    async function updatePlaceAndMap(lt, lg, force) {
       lat = lt; lng = lg;
-      if (Date.now() - lastGpsSync < 4000) return;
+      if (!force && Date.now() - lastGpsSync < 4000) return;
       lastGpsSync = Date.now();
-      document.getElementById('gMap').src = 'https://google.com' + lt + ',' + lg + '&t=&z=15&ie=UTF8&iwloc=&output=embed';
+      document.getElementById('openGMapLink').href = 'https://google.com' + lt + ',' + lg;
+
+      let placeName = getNearestTown(lt, lg);
       try {
         const res = await fetch('https://openstreetmap.org' + lt + '&lon=' + lg + '&zoom=14');
         const geo = await res.json();
-        const addr = geo.address || {};
-        const placeName = [addr.village || addr.town || addr.suburb || addr.city || 'कापसी', addr.state_district || addr.county || 'कांकेर', addr.state || 'छत्तीसगढ़'].filter(Boolean).join(', ');
-        const pBox = document.getElementById('pickup');
-        if (pBox && document.activeElement !== pBox) pBox.value = placeName;
-        document.getElementById('gpsTxt').innerText = '📍 ' + placeName + ' (' + lt.toFixed(4) + ', ' + lg.toFixed(4) + ')';
-      } catch (e) {
-        document.getElementById('pickup').value = 'छत्तीसगढ़ लाइव लोकेशन (' + lt.toFixed(4) + ', ' + lg.toFixed(4) + ')';
-        document.getElementById('gpsTxt').innerText = '📡 Live GPS: ' + lt.toFixed(4) + ', ' + lg.toFixed(4);
-      }
+        const a = geo.address || {};
+        const fetched = [a.village || a.town || a.suburb || a.city, a.state_district || a.county, a.state].filter(Boolean).join(', ');
+        if (fetched) placeName = fetched;
+      } catch (e) {}
+
+      const pBox = document.getElementById('pickup');
+      if (pBox && document.activeElement !== pBox) pBox.value = placeName;
+      document.getElementById('gpsTxt').innerText = '📍 ' + placeName + ' [' + lt.toFixed(4) + ', ' + lg.toFixed(4) + ']';
+      drawRealMap(lt, lg, placeName);
     }
-    updatePlaceAndMap(lat, lng);
+
+    updatePlaceAndMap(lat, lng, true);
     if (navigator.geolocation) {
-      navigator.geolocation.watchPosition(p => updatePlaceAndMap(p.coords.latitude, p.coords.longitude), () => {}, { enableHighAccuracy: true });
-      setInterval(() => navigator.geolocation.getCurrentPosition(p => updatePlaceAndMap(p.coords.latitude, p.coords.longitude), () => {}), 4000);
+      navigator.geolocation.watchPosition(p => updatePlaceAndMap(p.coords.latitude, p.coords.longitude, false), () => {}, { enableHighAccuracy: true });
+      setInterval(() => navigator.geolocation.getCurrentPosition(p => updatePlaceAndMap(p.coords.latitude, p.coords.longitude, false), () => {}), 4000);
     }
   }
 
