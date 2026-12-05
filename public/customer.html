@@ -183,23 +183,26 @@
 
   // पेज खुलते ही तुरंत असली लोकेशन नाम और Google सैटेलाइट व्यू दिखाना
   
+  
   let lastMapUpdate = 0;
-  function startAutoLiveGPS() {
-    if (!navigator.geolocation) return;
-    navigator.geolocation.watchPosition(p => {
-      curLat = p.coords.latitude;
-      curLng = p.coords.longitude;
-      const placeName = getNearestCGPlace(curLat, curLng);
-      document.getElementById('pickup').value = placeName;
-      document.getElementById('mapStatusText').innerText = '📡 Auto-Live GPS सक्रिय: ' + placeName + ' (' + curLat.toFixed(4) + ', ' + curLng.toFixed(4) + ')';
-
-      // हर 8 सेकंड में मैप पिन को नई लाइव लोकेशन पर खिसकाना
-      if (Date.now() - lastMapUpdate > 8000) {
-        lastMapUpdate = Date.now();
-        document.getElementById('realGoogleMap').src = 'https://google.com' + '/maps?q=' + curLat + ',' + curLng + '&z=16&output=embed';
+  function syncLiveLocation(lat, lng) {
+    curLat = lat;
+    curLng = lng;
+    const placeName = getNearestCGPlace(curLat, curLng);
+    const pInput = document.getElementById('pickup');
+    if (pInput && document.activeElement !== pInput) {
+      pInput.value = placeName;
+    }
+    const statusEl = document.getElementById('mapStatusText');
+    if (statusEl) {
+      statusEl.innerText = '📡 Live GPS (3s Auto): ' + placeName + ' [' + curLat.toFixed(4) + ', ' + curLng.toFixed(4) + ']';
+    }
+    if (Date.now() - lastMapUpdate >= 3000) {
+      lastMapUpdate = Date.now();
+      const mapFrame = document.getElementById('realGoogleMap');
+      if (mapFrame) {
+        mapFrame.src = 'https://google.com' + '/maps?q=' + curLat + ',' + curLng + '&z=16&output=embed';
       }
-
-      // अगर कोई राइड चालू है, तो सर्वर पर भी कस्टमर की लाइव लोकेशन भेजना
       if (activeId) {
         fetch('/api/rides/' + activeId + '/live-gps', {
           method: 'POST',
@@ -207,11 +210,26 @@
           body: JSON.stringify({ role: 'customer', lat: curLat, lng: curLng })
         }).catch(() => {});
       }
-    }, () => {
-      updateGoogleEarthMap(curLat, curLng, 15, getNearestCGPlace(curLat, curLng));
-    }, { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 });
+    }
+  }
+
+  function startAutoLiveGPS() {
+    if (!navigator.geolocation) return;
+    navigator.geolocation.watchPosition(
+      p => syncLiveLocation(p.coords.latitude, p.coords.longitude),
+      () => syncLiveLocation(curLat, curLng),
+      { enableHighAccuracy: true, maximumAge: 0, timeout: 5000 }
+    );
+    setInterval(() => {
+      navigator.geolocation.getCurrentPosition(
+        p => syncLiveLocation(p.coords.latitude, p.coords.longitude),
+        () => {},
+        { enableHighAccuracy: true, maximumAge: 0, timeout: 4000 }
+      );
+    }, 3000);
   }
   startAutoLiveGPS();
+
 
 
   function toggleMenu(){const m=document.getElementById("threeDotMenu");m.style.display=m.style.display==="block"?"none":"block";}
