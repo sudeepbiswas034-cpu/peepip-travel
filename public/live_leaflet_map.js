@@ -281,3 +281,39 @@ window.cancelCustomerRide = async function(rideId) {
         alert('नेटवर्क एरर, कृपया पुनः प्रयास करें');
     }
 };
+
+
+// --- UPDATED PEEPIP TRAVEL RATE CHART ---
+window.calculatePeepipFare = function(vehicle, kmInput) {
+    const v = String(vehicle || 'bike').toLowerCase();
+    const km = Math.max(1, Number(kmInput) || 1);
+    if (v === 'bike') {
+        if (km <= 5) return 55;
+        if (km < 8) return Math.round(55 + (km - 5) * 8);
+        return Math.round(km * 7); // 8km se 7rs/km
+    }
+    if (v === 'auto') {
+        if (km <= 5) return 55;
+        return Math.round(55 + (km - 5) * 10);
+    }
+    if (v === 'car' || v === 'transport' || v === 'parcel') {
+        return Math.round(km * 20); // 1km = 20rs
+    }
+    return 55;
+};
+
+// Update vehicle card labels on customer screen
+window.addEventListener('load', function() {
+    document.querySelectorAll('.v-card').forEach(card => {
+        const html = card.innerHTML;
+        if (html.includes('Bike')) {
+            card.innerHTML = '🏍️ <b>Bike (1 सीट)</b><span>1-5km ₹55 | 8km+ ₹7/km</span>';
+        } else if (html.includes('Auto')) {
+            card.innerHTML = '🛺 <b>Auto (3 सीट)</b><span>1-5km ₹55 | ₹10/km</span>';
+        } else if (html.includes('Cars')) {
+            card.innerHTML = '🚗 <b>Cars (4 सीट)</b><span>₹20 प्रति km</span>';
+        } else if (html.includes('Transport')) {
+            card.innerHTML = '🚚 <b>Transport / Parcel</b><span>₹20 प्रति km</span>';
+        }
+    });
+});

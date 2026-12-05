@@ -1,3 +1,22 @@
+
+function calculatePeepipFare(vehicle, kmInput) {
+    const v = String(vehicle || 'bike').toLowerCase();
+    const km = Math.max(1, Number(kmInput) || 1);
+    if (v === 'bike') {
+        if (km <= 5) return 55;
+        if (km < 8) return Math.round(55 + (km - 5) * 8);
+        return Math.round(km * 7); // 8km se 7rs/km
+    }
+    if (v === 'auto') {
+        if (km <= 5) return 55;
+        return Math.round(55 + (km - 5) * 10);
+    }
+    if (v === 'car' || v === 'transport' || v === 'parcel') {
+        return Math.round(km * 20); // 1km = 20rs
+    }
+    return 55;
+}
+
 const nodemailer = require('nodemailer');
 require('dotenv').config();
 const express = require('express');
@@ -25,7 +44,7 @@ if (!fs.existsSync(DB_PATH)) {
     owner: { name: 'Sudeep Biswas', gmail: 'sudeepbiswas034@gmail.com', passwordHash: hashPass('owner@2026') },
     admins: [], riders: [], customers: [],
     rates: { bike: 6, auto: 10, car: 14, cab: 18, transport: 25 },
-    commissions: { systemPct: 10, adminPct: 10, riderPct: 80, payoutMode: 'INSTANT (तुरंत)' },
+    commissions: { systemPct: 20, adminPct: 10, riderPct: 70, payoutMode: 'INSTANT (तुरंत)' },
     upiConfig: { ownerUpi: '7587464644@ybl' },
     wallets: { riders: {} }, rides: [], sosAlerts: [], securityLogs: []
   }, null, 2));
@@ -271,7 +290,7 @@ app.post('/api/rides/:id/action', requireAuth(['owner', 'admin', 'rider']), (req
     if (!ride.walletCredited && ride.fare > 0) {
       if (!db.wallets) db.wallets = { riders: {} };
       if (!db.wallets.riders) db.wallets.riders = {};
-      const cm = db.commissions || { systemPct: 10, adminPct: 10, riderPct: 80 };
+      const cm = { systemPct: 20, adminPct: 10, riderPct: 70 }; db.commissions = cm;
       const ow = Math.round(ride.fare * cm.systemPct / 100), ad = Math.round(ride.fare * cm.adminPct / 100), rd = ride.fare - ow - ad;
       const tRdr = db.riders.find(r => r.gmail === ride.riderGmail) || db.riders[0];
       if (tRdr) db.wallets.riders[tRdr.id] = (db.wallets.riders[tRdr.id] || 0) + rd;
