@@ -207,6 +207,21 @@ app.post('/api/rides', (req, res) => {
   const db = getDB(); db.rides.unshift(ride); saveDB(db); res.json({ success: true, ride });
 });
 
+
+app.get('/api/map-tile/:z/:x/:y', async (req, res) => {
+  try {
+    const { z, x, y } = req.params;
+    const url = 'https://arcgisonline.com' + z + '/' + y + '/' + x;
+    const r = await fetch(url);
+    const buf = Buffer.from(await r.arrayBuffer());
+    res.setHeader('Content-Type', 'image/jpeg');
+    res.setHeader('Cache-Control', 'public, max-age=86400');
+    res.send(buf);
+  } catch (e) {
+    res.status(204).end();
+  }
+});
+
 app.get('/api/rides', (req, res) => res.json(getDB()));
 
 app.post('/api/rides/:id/live-gps', (req, res) => {
