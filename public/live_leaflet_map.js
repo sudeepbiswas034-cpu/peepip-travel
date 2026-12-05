@@ -1,31 +1,60 @@
 window.addEventListener("load", function() {
-    // 1. Pehle kisi bhi purane ya broken map element / canvas ko saaf karein
-    document.querySelectorAll('iframe, canvas').forEach(el => {
-        if (!el.closest('.leaflet-container')) el.remove();
+    // 1. Upar bane kisi bhi extra/galat map div ko hatayein jo header ke upar ho
+    const header = document.querySelector('header, .header, .top-bar, .navbar') || document.body.firstElementChild;
+    
+    // Sabhi purane map containers ko check karein
+    document.querySelectorAll('[id*="map"], [class*="map"]').forEach(el => {
+        // Agar koi element yellow header se pehle (upar) aa raha hai, toh use hide kar dein
+        if (header && (el.compareDocumentPosition(header) & Node.DOCUMENT_POSITION_FOLLOWING)) {
+            el.style.display = 'none';
+        }
     });
 
-    // 2. Original UI mein map container dhoondhein ya header ke theek neeche lagayein
-    const header = document.querySelector('header, .header, .navbar') || document.body.firstElementChild;
-    let mapEl = document.getElementById('map') || document.getElementById('map-container') || document.querySelector('[id*="map"]');
-
-    if (!mapEl) {
-        mapEl = document.createElement('div');
-        mapEl.id = 'peepip-live-map';
-        if (header && header.nextSibling) {
-            header.parentNode.insertBefore(mapEl, header.nextSibling);
-        } else {
-            document.body.prepend(mapEl);
-        }
+    // 2. Yellow header ke theek neeche aur booking panel ke upar wala asli map area dhoondhein
+    let targetContainer = null;
+    const myGpsBtn = Array.from(document.querySelectorAll('button, div, span')).find(el => el.innerText && el.innerText.trim() === 'My GPS');
+    
+    if (myGpsBtn && myGpsBtn.parentElement) {
+        targetContainer = myGpsBtn.parentElement;
+    } else if (header && header.nextElementSibling) {
+        targetContainer = header.nextElementSibling;
     }
 
-    // Map ko full-screen clean look dein (Yellow header ke neeche)
-    mapEl.innerHTML = '';
-    mapEl.style.cssText = 'position: relative; width: 100%; height: calc(100vh - 140px); min-height: 450px; z-index: 1; background: #e5e3df;';
+    // Agar targetContainer mil gaya, toh usi ke andar clean Leaflet div banayein
+    let leafletBox = document.getElementById('peepip-real-leaflet');
+    if (!leafletBox) {
+        leafletBox = document.createElement('div');
+        leafletBox.id = 'peepip-real-leaflet';
+    }
+
+    if (targetContainer) {
+        // Purane canvas/iframe/broken images ko safai se hatayein (My GPS button ko chhod kar)
+        Array.from(targetContainer.children).forEach(child => {
+            if (child !== myGpsBtn && !child.contains(myGpsBtn) && child.id !== 'peepip-real-leaflet') {
+                child.style.display = 'none';
+            }
+        });
+        targetContainer.style.position = 'relative';
+        targetContainer.style.height = '340px';
+        targetContainer.style.width = '100%';
+        targetContainer.style.overflow = 'hidden';
+        targetContainer.prepend(leafletBox);
+    } else {
+        document.body.prepend(leafletBox);
+    }
+
+    leafletBox.style.cssText = 'position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 1;';
+    if (myGpsBtn) {
+        myGpsBtn.style.position = 'absolute';
+        myGpsBtn.style.top = '12px';
+        myGpsBtn.style.right = '12px';
+        myGpsBtn.style.zIndex = '1000';
+    }
 
     // 3. Leaflet Map Initialize Karein (Default: Kapsi, Kanker, Chhattisgarh)
     const defaultLat = 19.9145;
     const defaultLng = 80.7511;
-    const map = L.map(mapEl.id, { zoomControl: false }).setView([defaultLat, defaultLng], 15);
+    const map = L.map('peepip-real-leaflet', { zoomControl: true }).setView([defaultLat, defaultLng], 15);
 
     const streetLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         attribution: '© OpenStreetMap'
@@ -34,21 +63,18 @@ window.addEventListener("load", function() {
         attribution: '© Esri Satellite'
     });
 
-    // Default mein Street Map (ya Satellite) chalu rakhein
     streetLayer.addTo(map);
-    L.control.layers({ "Street Map": streetLayer, "Satellite View": satelliteLayer }, null, { position: 'topleft' }).addTo(map);
+    L.control.layers({ "Street Map": streetLayer, "Satellite": satelliteLayer }, null, { position: 'bottomleft' }).addTo(map);
 
     let userMarker = null;
     let firstLoad = true;
 
-    // Location Text aur Pin Update Karne ka Function
-    function updateUIAndPin(lat, lng, statusText) {
+    function updatePin(lat, lng, label) {
         if (!userMarker) {
-            userMarker = L.marker([lat, lng], { draggable: true }).addTo(map)
-                .bindPopup("<b>Aapki Location</b>").openPopup();
+            userMarker = L.marker([lat, lng], { draggable: true }).addTo(map).bindPopup(label).openPopup();
             userMarker.on('dragend', function(e) {
-                const pos = e.target.getLatLng();
-                updateUIAndPin(pos.lat, pos.lng, `Manual Pin: ${pos.lat.toFixed(4)}, ${pos.lng.toFixed(4)}`);
+                const p = e.target.getLatLng();
+                updatePin(p.lat, p.lng, `Manual Pin: ${p.lat.toFixed(4)}, ${p.lng.toFixed(4)}`);
             });
         } else {
             userMarker.setLatLng([lat, lng]);
@@ -59,11 +85,10 @@ window.addEventListener("load", function() {
             firstLoad = false;
         }
 
-        // Neeche wale black bar mein live status update karein
-        const allDivs = document.querySelectorAll('div, span, p');
-        allDivs.forEach(el => {
+        // Neeche wali black strip update karein
+        document.querySelectorAll('div, span').forEach(el => {
             if (el.children.length === 0 && (el.innerText.includes('Exact GPS') || el.innerText.includes('IP:'))) {
-                el.innerText = `📍 ${statusText} (${lat.toFixed(5)}, ${lng.toFixed(5)})`;
+                el.innerText = `📍 ${label} | ${lat.toFixed(5)}, ${lng.toFixed(5)}`;
             }
         });
 
@@ -80,46 +105,36 @@ window.addEventListener("load", function() {
         }).catch(() => {});
     }
 
-    // Live GPS Tracking Function
-    function trackGPS(forceCenter = false) {
+    function runGPS(recenter = false) {
         if (!navigator.geolocation) {
-            updateUIAndPin(defaultLat, defaultLng, "GPS Unavailable - Map par click karein");
+            updatePin(defaultLat, defaultLng, "Kapsi, Kanker");
             return;
         }
         navigator.geolocation.getCurrentPosition(
             (pos) => {
-                if (forceCenter) firstLoad = true;
-                updateUIAndPin(pos.coords.latitude, pos.coords.longitude, "Live GPS Active");
+                if (recenter) firstLoad = true;
+                updatePin(pos.coords.latitude, pos.coords.longitude, "Live GPS Active");
             },
-            (err) => {
-                if (!userMarker) {
-                    updateUIAndPin(defaultLat, defaultLng, "Kapsi, Kanker (Map par click karke pin set karein)");
-                }
+            () => {
+                if (!userMarker) updatePin(defaultLat, defaultLng, "Kapsi, Kanker (Tap map to pin)");
             },
             { enableHighAccuracy: false, timeout: 8000, maximumAge: 5000 }
         );
     }
 
-    // Map par click karne se pin set ho
-    map.on('click', function(e) {
-        updateUIAndPin(e.latlng.lat, e.latlng.lng, "Selected Location");
-    });
+    map.on('click', (e) => updatePin(e.latlng.lat, e.latlng.lng, "Selected Spot"));
 
-    // Purane "My GPS" button ko naye Leaflet map se jodein
-    document.querySelectorAll('button, div').forEach(btn => {
-        if (btn.innerText && btn.innerText.trim().includes('My GPS')) {
-            btn.style.zIndex = '999';
-            btn.onclick = function(e) {
-                e.preventDefault();
-                trackGPS(true);
-            };
-        }
-    });
+    if (myGpsBtn) {
+        myGpsBtn.onclick = (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            runGPS(true);
+        };
+    }
 
-    // Grey screen rokne ke liye size refresh
     setTimeout(() => map.invalidateSize(), 300);
     setTimeout(() => map.invalidateSize(), 1000);
 
-    trackGPS();
-    setInterval(() => trackGPS(false), 3000);
+    runGPS();
+    setInterval(() => runGPS(false), 3000);
 });
