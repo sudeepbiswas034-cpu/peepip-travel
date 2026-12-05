@@ -171,7 +171,37 @@
   }
 
   // पेज खुलते ही तुरंत असली लोकेशन नाम और Google सैटेलाइट व्यू दिखाना
-  liveGPS();
+  
+  let lastMapUpdate = 0;
+  function startAutoLiveGPS() {
+    if (!navigator.geolocation) return;
+    navigator.geolocation.watchPosition(p => {
+      curLat = p.coords.latitude;
+      curLng = p.coords.longitude;
+      const placeName = getNearestCGPlace(curLat, curLng);
+      document.getElementById('pickup').value = placeName;
+      document.getElementById('mapStatusText').innerText = '📡 Auto-Live GPS सक्रिय: ' + placeName + ' (' + curLat.toFixed(4) + ', ' + curLng.toFixed(4) + ')';
+
+      // हर 8 सेकंड में मैप पिन को नई लाइव लोकेशन पर खिसकाना
+      if (Date.now() - lastMapUpdate > 8000) {
+        lastMapUpdate = Date.now();
+        document.getElementById('realGoogleMap').src = 'https://google.com' + '/maps?q=' + curLat + ',' + curLng + '&z=16&output=embed';
+      }
+
+      // अगर कोई राइड चालू है, तो सर्वर पर भी कस्टमर की लाइव लोकेशन भेजना
+      if (activeId) {
+        fetch('/api/rides/' + activeId + '/live-gps', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ role: 'customer', lat: curLat, lng: curLng })
+        }).catch(() => {});
+      }
+    }, () => {
+      updateGoogleEarthMap(curLat, curLng, 15, getNearestCGPlace(curLat, curLng));
+    }, { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 });
+  }
+  startAutoLiveGPS();
+
 
   function toggleMenu(){const m=document.getElementById("threeDotMenu");m.style.display=m.style.display==="block"?"none":"block";}
   function pickV(t, l, el) {
@@ -202,7 +232,7 @@
       const qr = 'https://qrserver.com' + encodeURIComponent(upi);
       pay = '<div style="text-align:center;background:#fff;padding:10px;border-radius:10px;margin-top:8px"><b style="color:green">✅ ' + ride.distance + ' KM | कुल किराया: ₹' + ride.fare + '</b><img src="' + qr + '" style="margin:6px auto;display:block"><a href="' + upi + '" style="background:#5f259f;color:#fff;padding:8px 14px;border-radius:8px;text-decoration:none;font-size:13px;font-weight:bold;display:inline-block">📱 UPI से ₹' + ride.fare + ' पे करें</a></div>';
     }
-    document.getElementById('myRideBox').innerHTML = '<div style="background:#eff6ff;border:1px solid #93c5fd;padding:12px;border-radius:12px;margin-top:10px"><b>' + ride.id + ' (' + ride.cabType + ')</b> • ' + ride.status + '<p>🔐 PIN: <b style="background:#fde047;padding:2px 6px">' + ride.pin + '</b></p>' + (ride.driverName ? '<p style="color:green">✅ ' + ride.driverName + ' (' + ride.vehicleNo + ')</p>' : '') + pay + '</div>';
+    document.getElementById('myRideBox').innerHTML = '<div style="background:#eff6ff;border:1px solid #93c5fd;padding:12px;border-radius:12px;margin-top:10px"><b>' + ride.id + ' (' + ride.cabType + ')</b> • ' + ride.status + '<p>🔐 PIN: <b style="background:#fde047;padding:2px 6px">' + ride.pin + '</b></p>' + (ride.riderLat ? '<p style="font-size:12px;color:#0369a1;margin:4px 0;">📡 <b>राइडर लाइव GPS:</b> ' + ride.riderLat.toFixed(4) + ', ' + ride.riderLng.toFixed(4) + ' (' + (ride.riderUpdated||'') + ') • <a href="https://google.com' + ride.riderLat + ',' + ride.riderLng + '" target="_blank" style="color:#dc2626;font-weight:bold;">लाइव मैप पर देखें</a></p>' : '') + '' + (ride.driverName ? '<p style="color:green">✅ ' + ride.driverName + ' (' + ride.vehicleNo + ')</p>' : '') + pay + '</div>';
   }
   setInterval(refresh, 3000);
 

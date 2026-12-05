@@ -222,6 +222,25 @@ app.post('/api/wallet/withdraw', requireAuth(['owner', 'admin', 'rider']), (req,
   res.json({ success: true, upiPayLink });
 });
 
+
+app.post('/api/rides/:id/live-gps', (req, res) => {
+  const { role, lat, lng } = req.body;
+  const db = getDB();
+  const ride = db.rides.find(r => r.id === req.params.id);
+  if (!ride) return res.status(404).json({ error: 'Ride not found' });
+  if (role === 'rider') {
+    ride.riderLat = lat;
+    ride.riderLng = lng;
+    ride.riderUpdated = new Date().toLocaleTimeString('hi-IN');
+  } else {
+    ride.lat = lat;
+    ride.lng = lng;
+    ride.custUpdated = new Date().toLocaleTimeString('hi-IN');
+  }
+  saveDB(db);
+  res.json({ success: true });
+});
+
 app.get('/api/rides', (req, res) => res.json(getDB()));
 
 app.post('/api/admin/rates', requireAuth(['owner', 'admin']), (req, res) => {
