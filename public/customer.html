@@ -2,369 +2,91 @@
 <html lang="hi">
 <head>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>पीपिप ट्रैवल | Peepip Travel - Official App</title>
+  <title>पीपिप ट्रैवल | PPIP TRAVEL</title>
   <link rel="manifest" href="/manifest.json">
-  <link rel="icon" href="/logo.svg">
   <style>
-    *{box-sizing:border-box;font-family:sans-serif}body{margin:0;background:#f1f5f9;padding-bottom:25px}
-    .top-bar{background:#facc15;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:100}
-    .brand{font-weight:900;font-size:19px;color:#0f172a}.pill{background:#0f172a;color:#facc15;font-size:12px;padding:3px 9px;border-radius:12px}
-    .sos{background:#dc2626;color:#fff;border:none;padding:6px 12px;border-radius:16px;font-weight:bold}
-    .map-box{position:relative;width:100%;height:260px;background:#0f172a;overflow:hidden}
-    .sat-grid{display:grid;grid-template-columns:repeat(3,1fr);width:100%;height:100%}
-    .sat-grid img{width:100%;height:100%;object-fit:cover;display:block}
-    .pin-center{position:absolute;top:50%;left:50%;transform:translate(-50%,-100%);font-size:34px;pointer-events:none}
-    .gps-btn{position:absolute;top:10px;right:10px;background:#fff;color:#16a34a;padding:6px 12px;border-radius:20px;font-size:12px;font-weight:bold;border:none}
-    .loc-banner{position:absolute;bottom:8px;left:8px;right:8px;background:rgba(15,23,42,0.88);color:#fff;padding:6px 10px;border-radius:8px;font-size:11px;text-align:center}
-    .cg-bar{display:flex;gap:6px;overflow-x:auto;padding:7px 10px;background:#0f172a}
+    *{box-sizing:border-box;font-family:'Segoe UI',sans-serif}
+    body{margin:0;background:#f1f5f9;padding-bottom:25px}
+    .top-bar{background:#facc15;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:100;box-shadow:0 2px 8px rgba(0,0,0,0.1)}
+    .brand{font-weight:900;font-size:18px;color:#0f172a;display:flex;align-items:center;gap:8px}
+    .pill{background:#0f172a;color:#facc15;font-size:11px;padding:3px 8px;border-radius:10px}
+    .sos{background:#dc2626;color:#fff;border:none;padding:6px 12px;border-radius:16px;font-weight:bold;cursor:pointer}
+    .map-box{position:relative;width:100%;height:250px;background:#0f172a;overflow:hidden}
+    .gps-btn{position:absolute;top:10px;right:10px;background:#fff;color:#16a34a;padding:6px 12px;border-radius:20px;font-size:12px;font-weight:bold;border:none;box-shadow:0 2px 8px rgba(0,0,0,0.3)}
+    .loc-banner{position:absolute;bottom:8px;left:8px;right:8px;background:rgba(15,23,42,0.9);color:#fff;padding:6px 10px;border-radius:8px;font-size:11px;text-align:center}
+    .cg-bar{display:flex;gap:6px;overflow-x:auto;padding:8px 10px;background:#0f172a}
     .cg-bar button{background:#334155;color:#fff;border:none;padding:5px 10px;border-radius:12px;font-size:11px;white-space:nowrap}
-    .sheet{max-width:520px;margin:-12px auto 0;background:#fff;border-radius:20px 20px 0 0;padding:16px;position:relative;box-shadow:0 -4px 15px rgba(0,0,0,0.1)}
+    .sheet{max-width:520px;margin:-10px auto 0;background:#fff;border-radius:20px 20px 0 0;padding:16px;position:relative;box-shadow:0 -4px 15px rgba(0,0,0,0.1)}
     .box{border:1.5px solid #cbd5e1;border-radius:12px;padding:6px 12px;margin-bottom:10px}
     .in-row{display:flex;align-items:center;gap:8px}.in-row input{width:100%;border:none;outline:none;padding:8px 0;font-size:14px;font-weight:600}
-    .chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:10px}.chips span{background:#fefce8;border:1px solid #fde047;padding:5px 10px;border-radius:14px;font-size:12px;white-space:nowrap;font-weight:600}
-    .v-card{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border:1.5px solid #e2e8f0;border-radius:12px;margin-bottom:8px}
+    .chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:10px}.chips span{background:#fefce8;border:1px solid #fde047;padding:5px 10px;border-radius:14px;font-size:12px;white-space:nowrap;font-weight:600;cursor:pointer}
+    .v-card{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border:1.5px solid #e2e8f0;border-radius:12px;margin-bottom:8px;cursor:pointer}
     .v-card.active{border:2px solid #0f172a;background:#fefce8}
-    .row{display:flex;gap:8px;margin:8px 0}.row input{flex:1;padding:10px;border:1px solid #cbd5e1;border-radius:10px;font-size:13px}
-    .cta{width:100%;background:#facc15;color:#0f172a;border:none;padding:14px;border-radius:14px;font-size:16px;font-weight:800;margin-top:6px}
+    .cta{width:100%;background:#facc15;color:#0f172a;border:none;padding:14px;border-radius:14px;font-size:16px;font-weight:800;margin-top:6px;cursor:pointer}
   </style>
 </head>
 <body>
-<div class="top-bar"><div class="brand" style="display:flex;align-items:center;gap:8px;"><span style="background:#0f172a;color:#facc15;width:28px;height:28px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;font-weight:900;">P</span> पीपिप ट्रैवल <span class="pill">Peepip</span></div><div style="display:flex;align-items:center;gap:8px;position:relative;">
-      <button class="sos" onclick="triggerSOS()">🆘 SOS</button>
-      <button onclick="toggleMenu()" style="background:#0f172a;color:#facc15;border:none;width:32px;height:32px;border-radius:50%;font-size:18px;font-weight:bold;cursor:pointer;">⋮</button>
-      <div id="threeDotMenu" style="display:none;position:absolute;top:40px;right:0;background:#fff;border:1px solid #cbd5e1;border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,0.2);width:190px;z-index:9999;overflow:hidden;">
-        <a href="/control.html?role=owner" style="display:block;padding:11px 14px;color:#0f172a;text-decoration:none;font-weight:bold;font-size:13px;border-bottom:1px solid #f1f5f9;">👑 Owner लॉगिन</a>
-        <a href="/control.html?role=admin" style="display:block;padding:11px 14px;color:#0f172a;text-decoration:none;font-weight:bold;font-size:13px;border-bottom:1px solid #f1f5f9;">🛡️ Admin लॉगिन</a>
-        <a href="/control.html?role=rider" style="display:block;padding:11px 14px;color:#0f172a;text-decoration:none;font-weight:bold;font-size:13px;">🏍️ Rider / Driver लॉगिन</a>
-      </div>
-    </div></div>
+
+<!-- बायाँ ऐप साइड मेनू (☰) -->
+<div id="sideDrawer" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.65);z-index:99999;" onclick="this.style.display='none'">
+  <div style="width:270px;height:100%;background:#0f172a;color:#fff;padding:18px;" onclick="event.stopPropagation()">
+    <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #334155;padding-bottom:12px;margin-bottom:14px;">
+      <b style="color:#facc15;font-size:17px;">🛵 PPIP TRAVEL</b>
+      <button onclick="document.getElementById('sideDrawer').style.display='none'" style="background:none;border:none;color:#fff;font-size:20px;">✕</button>
+    </div>
+    <div id="drawerUser" style="font-size:13px;color:#38bdf8;margin-bottom:12px;font-weight:bold;"></div>
+    <div onclick="openMenuTab('payment')" style="padding:12px;border-radius:10px;margin-bottom:6px;background:#1e293b;font-weight:bold;">💳 Payment</div>
+    <div onclick="openMenuTab('myrides')" style="padding:12px;border-radius:10px;margin-bottom:6px;background:#1e293b;font-weight:bold;">🚖 My Rides</div>
+    <div onclick="openMenuTab('safety')" style="padding:12px;border-radius:10px;margin-bottom:6px;background:#1e293b;font-weight:bold;">🛡️ Safety</div>
+    <div onclick="openMenuTab('reward')" style="padding:12px;border-radius:10px;margin-bottom:6px;background:#1e293b;font-weight:bold;">🎁 My Reward</div>
+    <div onclick="openMenuTab('help')" style="padding:12px;border-radius:10px;margin-bottom:6px;background:#1e293b;font-weight:bold;">❓ Help</div>
+    <div onclick="logoutCust()" style="padding:12px;border-radius:10px;margin-top:14px;background:#7f1d1d;color:#fecaca;font-weight:bold;">🚪 लॉगआउट (नंबर बदलें)</div>
+  </div>
+</div>
+
+<!-- मेनू पॉप-अप विंडो -->
+<div id="menuModal" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.65);z-index:100000;padding:20px;" onclick="this.style.display='none'">
+  <div style="max-width:440px;margin:40px auto;background:#fff;border-radius:16px;padding:18px;" onclick="event.stopPropagation()">
+    <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e2e8f0;padding-bottom:8px;margin-bottom:12px;">
+      <b id="modalTitle" style="font-size:17px;"></b>
+      <button onclick="document.getElementById('menuModal').style.display='none'" style="background:#0f172a;color:#fff;border:none;border-radius:50%;width:28px;height:28px;">✕</button>
+    </div>
+    <div id="modalBody" style="font-size:14px;"></div>
+  </div>
+</div>
+
+<!-- ऊपर पीला हेडर -->
+<div class="top-bar">
+  <div class="brand">
+    <span id="hamburgerBtn" onclick="document.getElementById('sideDrawer').style.display='block'" style="display:none;font-size:22px;cursor:pointer;">☰</span>
+    <span style="background:#0f172a;color:#facc15;width:28px;height:28px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;font-weight:900;">P</span>
+    पीपिप ट्रैवल <span class="pill">Peepip</span>
+  </div>
+  <div style="display:flex;align-items:center;gap:8px;position:relative;">
+    <button class="sos" onclick="triggerSOS()">🆘 SOS</button>
+    <button onclick="const m=document.getElementById('threeDotMenu');m.style.display=m.style.display==='block'?'none':'block';" style="background:#0f172a;color:#facc15;border:none;width:32px;height:32px;border-radius:50%;font-size:18px;font-weight:bold;">⋮</button>
+    <div id="threeDotMenu" style="display:none;position:absolute;top:40px;right:0;background:#fff;border:1px solid #cbd5e1;border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,0.2);width:190px;z-index:9999;overflow:hidden;">
+      <a href="/control.html?role=owner" style="display:block;padding:11px 14px;color:#0f172a;text-decoration:none;font-weight:bold;font-size:13px;border-bottom:1px solid #f1f5f9;">👑 Owner लॉगिन</a>
+      <a href="/control.html?role=admin" style="display:block;padding:11px 14px;color:#0f172a;text-decoration:none;font-weight:bold;font-size:13px;border-bottom:1px solid #f1f5f9;">🛡️ Admin लॉगिन</a>
+      <a href="/control.html?role=rider" style="display:block;padding:11px 14px;color:#0f172a;text-decoration:none;font-weight:bold;font-size:13px;">🏍️ Rider / Driver लॉगिन</a>
+    </div>
+  </div>
+</div>
 <div id="sosAlert" style="display:none;background:#fef2f2;color:#b91c1c;padding:8px;text-align:center;font-size:13px;font-weight:bold"></div>
-<!-- 1. पहली स्क्रीन: केवल नाम + मोबाइल नंबर + OTP लॉगिन गेट -->
-<div id="loginGateScreen" style="max-width:440px;margin:30px auto;padding:0 16px;">
-  <div style="background:#fff;border:2px solid #facc15;border-radius:20px;padding:22px 18px;box-shadow:0 10px 25px rgba(0,0,0,0.08);text-align:center;">
+
+<!-- 1. सबसे पहली स्क्रीन: केवल नाम + मोबाइल नंबर + SMS OTP लॉगिन -->
+<div id="loginGateScreen" style="max-width:440px;margin:28px auto;padding:0 16px;">
+  <div style="background:#fff;border:2px solid #facc15;border-radius:20px;padding:24px 18px;box-shadow:0 10px 25px rgba(0,0,0,0.08);text-align:center;">
     <div style="width:64px;height:64px;background:#0f172a;color:#facc15;border-radius:18px;display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:900;margin:0 auto 12px;">P</div>
-    <h2 style="margin:0 0 4px;color:#0f172a;font-size:21px;">पीपिप ट्रैवल में स्वागत है</h2>
-    <p style="margin:0 0 18px;color:#64748b;font-size:13px;">आगे बढ़ने और लाइव GPS बुकिंग के लिए अपना नाम और मोबाइल नंबर OTP से वेरिफाई करें</p>
-
-    <input id="gateName" placeholder="आपका पूरा नाम लिखें" style="width:100%;padding:12px 14px;border:1.5px solid #cbd5e1;border-radius:12px;font-size:15px;font-weight:600;margin-bottom:10px;outline:none;">
-    <input id="gatePhone" type="tel" placeholder="10 अंकों का मोबाइल नंबर" maxlength="10" style="width:100%;padding:12px 14px;border:1.5px solid #cbd5e1;border-radius:12px;font-size:15px;font-weight:600;margin-bottom:12px;outline:none;">
-
-    <button id="gateSendBtn" type="button" onclick="gateSendOtp()" style="width:100%;background:#0f172a;color:#facc15;border:none;padding:14px;border-radius:12px;font-size:15px;font-weight:800;cursor:pointer;">📲 OTP प्राप्त करें</button>
-
-    <div id="gateOtpArea" style="display:none;margin-top:14px;padding-top:14px;border-top:1px dashed #cbd5e1;">
+    <h2 style="margin:0 0 6px;color:#0f172a;font-size:21px;">कस्टमर लॉगिन (SMS OTP)</h2>
+    <p style="margin:0 0 18px;color:#64748b;font-size:13px;">आगे बढ़ने और लाइव GPS बुकिंग खोलने के लिए अपना पूरा नाम और मोबाइल नंबर डालें</p>
+    <input id="gateName" placeholder="आपका पूरा नाम लिखें" style="width:100%;padding:13px;border:1.5px solid #cbd5e1;border-radius:12px;font-size:15px;font-weight:600;margin-bottom:10px;outline:none;">
+    <input id="gatePhone" type="tel" placeholder="10 अंकों का मोबाइल नंबर" maxlength="10" style="width:100%;padding:13px;border:1.5px solid #cbd5e1;border-radius:12px;font-size:15px;font-weight:600;margin-bottom:12px;outline:none;">
+    <button id="gateSendBtn" type="button" onclick="gateSendOtp()" style="width:100%;background:#0f172a;color:#facc15;border:none;padding:14px;border-radius:12px;font-size:15px;font-weight:800;cursor:pointer;">📲 SMS पर OTP भेजें</button>
+    <div id="gateOtpArea" style="display:none;margin-top:16px;padding-top:14px;border-top:1px dashed #cbd5e1;">
       <div id="gateOtpMsg" style="background:#dcfce7;color:#166534;padding:8px;border-radius:8px;font-size:13px;font-weight:bold;margin-bottom:10px;"></div>
-      <input id="gateOtpCode" type="number" placeholder="4-अंकों का OTP डालें" maxlength="4" style="width:100%;padding:12px;border:2px solid #16a34a;border-radius:12px;font-size:18px;font-weight:900;text-align:center;letter-spacing:4px;margin-bottom:10px;outline:none;">
-      <button type="button" onclick="gateVerifyOtp()" style="width:100%;background:#facc15;color:#0f172a;border:none;padding:14px;border-radius:12px;font-size:16px;font-weight:900;cursor:pointer;">✅ OTP वेरिफाई करें और ऐप खोलें</button>
+      <input id="gateOtpCode" type="number" placeholder="SMS में आया 4-अंकों का OTP डालें" maxlength="4" style="width:100%;padding:13px;border:2px solid #16a34a;border-radius:12px;font-size:17px;font-weight:900;text-align:center;letter-spacing:3px;margin-bottom:10px;outline:none;">
+      <button type="button" onclick="gateVerifyOtp()" style="width:100%;background:#facc15;color:#0f172a;border:none;padding:14px;border-radius:12px;font-size:16px;font-weight:900;cursor:pointer;">✅ OTP वेरिफाई करें और अंदर जाएं</button>
     </div>
   </div>
 </div>
-
-<!-- 2. दूसरी स्क्रीन: OTP लॉगिन होने के बाद खुलने वाला पूरा ऐप -->
-<div id="mainAppContainer" style="display:none;">
-<div class="map-box" onclick="liveGPS()">
-  <iframe id="realGoogleMap" src="https://google.com/maps?q=20.0999,80.7113&z=15&output=embed" style="width:100%;height:100%;border:0;display:block;" loading="lazy"></iframe>
-  
-  <button class="gps-btn" onclick="event.stopPropagation();liveGPS()">● GPS चालू है (क्लिक करें)</button>
-  <div class="loc-banner" id="mapStatusText">📡 वर्तमान लोकेशन निकाली जा रही है...</div>
-</div>
-<div class="cg-bar">
-  <button onclick="setCity(21.2514,81.6296,'रायपुर, छत्तीसगढ़')">📍 रायपुर</button>
-  <button onclick="setCity(22.0797,82.1409,'बिलासपुर, छत्तीसगढ़')">📍 बिलासपुर</button>
-  <button onclick="setCity(21.1904,81.2849,'दुर्ग-भिलाई, छत्तीसगढ़')">📍 दुर्ग-भिलाई</button>
-  <button onclick="setCity(19.0748,82.0080,'जगदलपुर, छत्तीसगढ़')">📍 जगदलपुर</button>
-  <button onclick="setCity(23.1187,83.1954,'अंबिकापुर, छत्तीसगढ़')">📍 अंबिकापुर</button>
-  <button onclick="setCity(22.3595,82.7501,'कोरबा, छत्तीसगढ़')">📍 कोरबा</button>
-  <button onclick="setCity(21.8974,83.3950,'रायगढ़, छत्तीसगढ़')">📍 रायगढ़</button>
-</div>
-<div class="sheet">
-  <div class="box">
-    <div class="in-row">🟢 <input id="pickup" placeholder="वर्तमान लोकेशन लोड हो रही है..."> <button onclick="liveGPS()" style="background:#dcfce7;color:#166534;border:none;padding:4px 8px;border-radius:6px;font-size:11px;font-weight:bold">Auto</button></div>
-    <hr style="border:0;border-top:1px solid #e2e8f0;margin:2px 0">
-    <div class="in-row">🔴 <input id="drop" placeholder="कहाँ जाना है? (Drop Location लिखें)"></div>
-  </div>
-  
-  <!-- Saved Places (Home & Work) + Multi-Stop -->
-  <div style="display:flex;gap:6px;margin-bottom:8px;overflow-x:auto;">
-    <button type="button" onclick="useSavedPlace('home')" style="background:#e0f2fe;color:#0369a1;border:1px solid #bae6fd;padding:6px 11px;border-radius:14px;font-size:12px;font-weight:bold;white-space:nowrap;cursor:pointer;">🏠 Home</button>
-    <button type="button" onclick="useSavedPlace('work')" style="background:#f3e8ff;color:#6b21a8;border:1px solid #e9d5ff;padding:6px 11px;border-radius:14px;font-size:12px;font-weight:bold;white-space:nowrap;cursor:pointer;">🏢 Work</button>
-    <button type="button" onclick="toggleStopBox()" style="background:#fef3c7;color:#92400e;border:1px solid #fde68a;padding:6px 11px;border-radius:14px;font-size:12px;font-weight:bold;white-space:nowrap;cursor:pointer;">➕ रास्ता स्टॉप (Stop)</button>
-    
-  </div>
-  <div id="extraStopRow" style="display:none;margin-bottom:8px;background:#fffbeb;padding:8px 12px;border-radius:10px;border:1px dashed #f59e0b;">
-    🟡 <input id="midStop" placeholder="बीच में कहाँ रुकना है? (Optional Stop)" style="border:none;background:transparent;width:88%;outline:none;font-size:13px;font-weight:600;">
-  </div>
-  <div class="chips">
-    <span onclick="document.getElementById('drop').value='रेलवे स्टेशन'">🚉 रेलवे स्टेशन</span>
-    <span onclick="document.getElementById('drop').value='बस स्टैंड'">🚌 बस स्टैंड</span>
-    <span onclick="document.getElementById('drop').value='मेन मार्केट'">🛍️ मेन मार्केट</span>
-    <span onclick="document.getElementById('drop').value='एयरपोर्ट'">✈️ एयरपोर्ट</span>
-  </div>
-  <div class="v-card active" onclick="pickV('bike','Peepip Bike',this)"><div><b>🏍️ Peepip Bike</b><br><small style="color:#64748b">2 मिनट • Single Bike सेवा</small></div><span style="background:#f1f5f9;padding:4px 8px;border-radius:8px;font-size:12px;font-weight:bold">1 सीट</span></div>
-  <div class="v-card" onclick="pickV('auto','Peepip Auto',this)"><div><b>🛺 Peepip Auto</b><br><small style="color:#64748b">4 मिनट • 3-Seat ऑटो सेवा</small></div><span style="background:#f1f5f9;padding:4px 8px;border-radius:8px;font-size:12px;font-weight:bold">3 सीट</span></div>
-  <div class="v-card" onclick="pickV('car','Peepip Car',this)"><div><b>🚗 Peepip Car</b><br><small style="color:#64748b">5 मिनट • 4-Seat AC कार</small></div><span style="background:#f1f5f9;padding:4px 8px;border-radius:8px;font-size:12px;font-weight:bold">4 सीट</span></div>
-  <div class="v-card" onclick="pickV('cab','Peepip Cab',this)"><div><b>🚖 Peepip Cab</b><br><small style="color:#64748b">पूरा छत्तीसगढ़ आउटस्टेशन कैब</small></div><span style="background:#f1f5f9;padding:4px 8px;border-radius:8px;font-size:12px;font-weight:bold">Premium</span></div>
-  <div class="v-card" onclick="pickV('transport','Peepip Transport',this)"><div><b>🚚 Peepip Transport</b><br><small style="color:#64748b">📦 Parcel डिलीवरी व लोडिंग ट्रांसपोर्ट</small></div><span style="background:#f1f5f9;padding:4px 8px;border-radius:8px;font-size:12px;font-weight:bold">Goods</span></div>
-  
-  
-    <div id="verifiedBadge" style="display:none;justify-content:space-between;align-items:center;background:#dcfce7;padding:8px 12px;border-radius:10px;">
-      <span id="verifiedText" style="font-size:13px;font-weight:bold;color:#166534;"></span>
-      <button type="button" onclick="resetCustAuth()" style="background:#0f172a;color:#fff;border:none;padding:4px 9px;border-radius:6px;font-size:11px;">बदलें</button>
-    </div>
-  </div>
-  <button class="cta" id="ctaBtn" onclick="bookRide()">Peepip Bike बुक करें</button>
-  <div id="myRideBox"></div>
-  <div id="installBanner" style="display:none;background:#0f172a;color:#fff;padding:12px;border-radius:14px;margin-top:14px;text-align:center;border:1px solid #facc15;">
-    <b style="color:#facc15;font-size:14px;">📲 पीपिप ट्रैवल मोबाइल ऐप इंस्टॉल करें</b><br>
-    <small style="color:#cbd5e1;">बिना ब्राउज़र के सीधे होम स्क्रीन से तेज़ बुकिंग करें</small><br>
-    <button onclick="installPWA()" style="background:#facc15;color:#0f172a;border:none;padding:8px 16px;border-radius:10px;font-weight:800;margin-top:8px;cursor:pointer;">⬇️ अभी इंस्टॉल करें</button>
-  </div>
-
-  <div style="margin-top:18px;padding:14px;background:#f8fafc;border-radius:14px;border:1px solid #e2e8f0;text-align:center;font-size:12px;color:#475569;">
-    <b style="color:#0f172a;font-size:13px;">🛡️ पीपिप ट्रैवल (Peepip Travel) • छत्तीसगढ़</b><br>
-    <span>256-Bit Encrypted • Verified Riders • 24/7 Live GPS & SOS Safety</span><br>
-    <small style="color:#64748b;">Founder & Master Owner: <b>Sudeep Biswas</b></small>
-  </div>
-</div>
-</div>
-<script>
-  
-  let loggedCustomer = JSON.parse(localStorage.getItem('peepip_cust') || 'null');
-
-  function unlockFullApp(custObj) {
-    loggedCustomer = custObj;
-    document.getElementById('loginGateScreen').style.display = 'none';
-    document.getElementById('mainAppContainer').style.display = 'block';
-    if (typeof startAutoLiveGPS === 'function') startAutoLiveGPS();
-  }
-
-  if (loggedCustomer && loggedCustomer.phone) {
-    unlockFullApp(loggedCustomer);
-  }
-
-  async function gateSendOtp() {
-    const name = document.getElementById('gateName').value.trim();
-    const phone = document.getElementById('gatePhone').value.replace(/\D/g, '');
-    document.getElementById('gatePhone').value = phone;
-
-    if (!name || name.length < 2) {
-      document.getElementById('gateName').focus();
-      return alert('⚠️ बिना नाम डाले OTP नहीं आएगा! कृपया पहले अपना पूरा नाम लिखें।');
-    }
-    if (!/^[6-9]\d{9}$/.test(phone)) {
-      document.getElementById('gatePhone').focus();
-      return alert('⚠️ कृपया 10 अंकों का सही मोबाइल नंबर डालें।');
-    }
-
-    const btn = document.getElementById('gateSendBtn');
-    btn.disabled = true;
-    btn.innerText = '⏳ OTP भेजा जा रहा है...';
-
-    try {
-      const r = await fetch('/api/customer/send-otp', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, phone })
-      });
-      const d = await r.json();
-      if (!d.success) {
-        btn.disabled = false;
-        btn.innerText = '📲 OTP प्राप्त करें';
-        return alert('❌ ' + d.error);
-      }
-      btn.innerText = '✅ OTP भेजा गया (नीचे डालें)';
-      btn.disabled = false;
-      document.getElementById('gateOtpArea').style.display = 'block';
-      document.getElementById('gateOtpMsg').innerText = '📩 ' + name + ' जी, आपके मोबाइल नंबर +91-' + phone + ' के SMS में OTP भेज दिया गया है!';
-      document.getElementById('gateOtpCode').focus();
-    } catch (e) {
-      btn.disabled = false;
-      btn.innerText = '📲 OTP प्राप्त करें';
-      alert('⚠️ नेटवर्क धीमा है, कृपया एक बार फिर दबाएं।');
-    }
-  }
-
-  async function gateVerifyOtp() {
-    const phone = document.getElementById('gatePhone').value.trim();
-    const otp = document.getElementById('gateOtpCode').value.trim();
-    const r = await fetch('/api/customer/verify-otp', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ phone, otp })
-    });
-    const d = await r.json();
-    if (!d.success) return alert('❌ ' + d.error);
-    localStorage.setItem('peepip_cust', JSON.stringify(d.customer));
-    unlockFullApp(d.customer);
-  }
-
-  function logoutCustomer() {
-    localStorage.removeItem('peepip_cust');
-    location.reload();
-  }
-
-  const UPI_ID = "7587464644@ybl";
-  let vType = 'bike', activeId = null, curLat = 20.0999, curLng = 80.7113;
-
-  // छत्तीसगढ़ के सभी प्रमुख क्षेत्रों और तहसीलों की सटीक पहचान
-  const cgPlaces = [
-    { name: 'कापसी / पखांजूर, कांकेर (छत्तीसगढ़)', lat: 20.0999, lng: 80.7113 },
-    { name: 'कांकेर, छत्तीसगढ़', lat: 20.2719, lng: 81.4932 },
-    { name: 'रायपुर, छत्तीसगढ़', lat: 21.2514, lng: 81.6296 },
-    { name: 'नवा रायपुर (अटल नगर), छत्तीसगढ़', lat: 21.1610, lng: 81.7864 },
-    { name: 'दुर्ग - भिलाई, छत्तीसगढ़', lat: 21.1904, lng: 81.2849 },
-    { name: 'बिलासपुर, छत्तीसगढ़', lat: 22.0797, lng: 82.1409 },
-    { name: 'जगदलपुर (बस्तर), छत्तीसगढ़', lat: 19.0748, lng: 82.0080 },
-    { name: 'अंबिकापुर (सरगुजा), छत्तीसगढ़', lat: 23.1187, lng: 83.1954 },
-    { name: 'कोरबा, छत्तीसगढ़', lat: 22.3595, lng: 82.7501 },
-    { name: 'रायगढ़, छत्तीसगढ़', lat: 21.8974, lng: 83.3950 },
-    { name: 'राजनांदगांव, छत्तीसगढ़', lat: 21.0972, lng: 81.0302 },
-    { name: 'धमतरी, छत्तीसगढ़', lat: 20.7072, lng: 81.5498 }
-  ];
-
-  function getNearestCGPlace(lat, lng) {
-    let best = cgPlaces[0], minD = 999999;
-    cgPlaces.forEach(p => {
-      const d = Math.hypot(p.lat - lat, p.lng - lng);
-      if (d < minD) { minD = d; best = p; }
-    });
-    return best.name;
-  }
-
-  function updateGoogleEarthMap(lat, lng, zoom, label) {
-    document.getElementById('realGoogleMap').src = 'https://google.com/maps?q=' + lat + ',' + lng + '&z=' + zoom + '&output=embed';
-    document.getElementById('pickup').value = label;
-    document.getElementById('mapStatusText').innerText = '🗺️ Google Maps लाइव: ' + label;
-  }
-
-  function setCity(lat, lng, name) {
-    curLat = lat; curLng = lng;
-    updateGoogleEarthMap(lat, lng, 15, name);
-  }
-
-  function liveGPS() {
-    document.getElementById('mapStatusText').innerText = '📡 आपकी लाइव GPS लोकेशन खोजी जा रही है...';
-    if (!navigator.geolocation) {
-      updateGoogleEarthMap(curLat, curLng, 15, getNearestCGPlace(curLat, curLng));
-      return;
-    }
-    navigator.geolocation.getCurrentPosition(p => {
-      curLat = p.coords.latitude;
-      curLng = p.coords.longitude;
-      const placeName = getNearestCGPlace(curLat, curLng);
-      updateGoogleEarthMap(curLat, curLng, 16, placeName);
-    }, () => {
-      updateGoogleEarthMap(curLat, curLng, 15, getNearestCGPlace(curLat, curLng));
-    }, { enableHighAccuracy: true, timeout: 5000 });
-  }
-
-  // पेज खुलते ही तुरंत असली लोकेशन नाम और Google सैटेलाइट व्यू दिखाना
-  
-  
-  let lastMapUpdate = 0;
-  function syncLiveLocation(lat, lng) {
-    curLat = lat;
-    curLng = lng;
-    const placeName = getNearestCGPlace(curLat, curLng);
-    const pInput = document.getElementById('pickup');
-    if (pInput && document.activeElement !== pInput) {
-      pInput.value = placeName;
-    }
-    const statusEl = document.getElementById('mapStatusText');
-    if (statusEl) {
-      statusEl.innerText = '📡 Live GPS (3s Auto): ' + placeName + ' [' + curLat.toFixed(4) + ', ' + curLng.toFixed(4) + ']';
-    }
-    if (Date.now() - lastMapUpdate >= 3000) {
-      lastMapUpdate = Date.now();
-      const mapFrame = document.getElementById('realGoogleMap');
-      if (mapFrame) {
-        mapFrame.src = 'https://google.com' + '/maps?q=' + curLat + ',' + curLng + '&z=16&output=embed';
-      }
-      if (activeId) {
-        fetch('/api/rides/' + activeId + '/live-gps', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ role: 'customer', lat: curLat, lng: curLng })
-        }).catch(() => {});
-      }
-    }
-  }
-
-  function startAutoLiveGPS() {
-    if (!navigator.geolocation) return;
-    navigator.geolocation.watchPosition(
-      p => syncLiveLocation(p.coords.latitude, p.coords.longitude),
-      () => syncLiveLocation(curLat, curLng),
-      { enableHighAccuracy: true, maximumAge: 0, timeout: 5000 }
-    );
-    setInterval(() => {
-      navigator.geolocation.getCurrentPosition(
-        p => syncLiveLocation(p.coords.latitude, p.coords.longitude),
-        () => {},
-        { enableHighAccuracy: true, maximumAge: 0, timeout: 4000 }
-      );
-    }, 3000);
-  }
-  // GPS starts after OTP login
-
-
-
-  function toggleMenu(){const m=document.getElementById("threeDotMenu");m.style.display=m.style.display==="block"?"none":"block";}
-  function pickV(t, l, el) {
-    document.querySelectorAll('.v-card').forEach(c => c.classList.remove('active'));
-    el.classList.add('active'); vType = t;
-    document.getElementById('ctaBtn').innerText = l + ' बुक करें';
-  }
-
-  async function bookRide() {
-    const pVal = document.getElementById('pickup').value;
-    const dVal = document.getElementById('drop').value;
-    if (pVal && dVal) {
-      document.getElementById('realGoogleMap').src = 'https://google.com/maps?q=' + lat + ',' + lng + '&z=' + zoom + '&output=embed';
-    }
-    const body = { customerName: loggedCustomer ? loggedCustomer.name : 'यात्री', phone: loggedCustomer ? loggedCustomer.phone : '', pickup: pVal, drop: dVal, cabType: vType, lat: curLat, lng: curLng };
-    const r = await fetch('/api/rides', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body) });
-    const d = await r.json(); if(!d.success) return alert(d.error);
-    activeId = d.ride.id; refresh();
-  }
-
-  async function refresh() {
-    if(!activeId) return;
-    const r = await fetch('/api/rides'); const d = await r.json();
-    const ride = d.rides.find(x => x.id === activeId); if(!ride) return;
-    let pay = '<div style="background:#fef9c3;padding:9px;border-radius:8px;margin-top:8px;font-size:13px">⏳ Owner द्वारा दूरी और पेमेंट अपडेट किया जा रहा है...</div>';
-    
-    if (ride.status === 'COMPLETED' && !window.rewardAlertShown) {
-      const myDone = d.rides.filter(x => x.phone === ride.phone && x.status === 'COMPLETED').length;
-      if (myDone > 0 && myDone % 10 === 0) {
-        window.rewardAlertShown = true;
-        alert('🎉 बधाई हो! आपकी ' + myDone + ' राइड्स पूरी हो गई हैं। आपको ₹5 का रिवॉर्ड मिला है!');
-      }
-    }
-    if (ride.fareSetByAdmin && ride.fare > 0) {
-      const upi = 'upi://pay?pa=' + UPI_ID + '&pn=Peepip%20Travel&am=' + ride.fare + '&cu=INR';
-      const qr = 'https://qrserver.com' + encodeURIComponent(upi);
-      pay = '<div style="text-align:center;background:#fff;padding:10px;border-radius:10px;margin-top:8px"><b style="color:green">✅ ' + ride.distance + ' KM | कुल किराया: ₹' + ride.fare + '</b><img src="' + qr + '" style="margin:6px auto;display:block"><a href="' + upi + '" style="background:#5f259f;color:#fff;padding:8px 14px;border-radius:8px;text-decoration:none;font-size:13px;font-weight:bold;display:inline-block">📱 UPI से ₹' + ride.fare + ' पे करें</a></div>';
-    }
-    document.getElementById('myRideBox').innerHTML = '<div style="background:#eff6ff;border:1px solid #93c5fd;padding:12px;border-radius:12px;margin-top:10px"><b>' + ride.id + ' (' + ride.cabType + ')</b> • ' + ride.status + '<p>🔐 PIN: <b style="background:#fde047;padding:2px 6px">' + ride.pin + '</b></p>' + (ride.riderLat ? '<p style="font-size:12px;color:#0369a1;margin:4px 0;">📡 <b>राइडर लाइव GPS:</b> ' + ride.riderLat.toFixed(4) + ', ' + ride.riderLng.toFixed(4) + ' (' + (ride.riderUpdated||'') + ') • <a href="https://google.com' + ride.riderLat + ',' + ride.riderLng + '" target="_blank" style="color:#dc2626;font-weight:bold;">लाइव मैप पर देखें</a></p>' : '') + '' + (ride.driverName ? '<p style="color:green">✅ ' + ride.driverName + ' (' + ride.vehicleNo + ')</p>' : '') + pay + '</div>';
-  }
-  setInterval(refresh, 3000);
-
-  function triggerSOS() {
-    const b = document.getElementById('sosAlert'); b.style.display = 'block'; b.innerText = '📡 लोकेशन भेजी जा रही है...';
-    navigator.geolocation.getCurrentPosition(async p => {
-      const r = await fetch('/api/sos', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({phone: loggedCustomer ? loggedCustomer.phone : '', lat:p.coords.latitude, lng:p.coords.longitude}) });
-      const d = await r.json(); b.innerHTML = '🚨 Admin को लोकेशन भेजी गई! <a href="' + d.mapLink + '" target="_blank">मैप</a> | <a href="tel:112">112</a>';
-    }, () => b.innerHTML = '🚨 GPS बंद है! <a href="tel:112">112 कॉल करें</a>');
-  }
-
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');
-  let deferredPrompt;
-  window.addEventListener('beforeinstallprompt', e => {
-    e.preventDefault(); deferredPrompt = e;
-    document.getElementById('installBanner').style.display = 'block';
-  });
-  function installPWA() {
-    if (deferredPrompt) { deferredPrompt.prompt(); deferredPrompt = null; }
-  }
-</script>
-</body>
-</html>
