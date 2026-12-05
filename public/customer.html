@@ -3,6 +3,8 @@
 <head>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>पीपिप ट्रैवल | PPIP TRAVEL</title>
+  <link href="https://unpkg.com" rel="stylesheet" />
+  <script src="https://unpkg.com"></script>
   <link rel="stylesheet" href="https://cloudflare.com" />
   <script src="https://cloudflare.com"></script>
   <link rel="stylesheet" href="https://unpkg.com" />
@@ -92,18 +94,11 @@
 </div>
 
 <div id="appBox" style="display:none">
-  <div class="map-box" style="position:relative;width:100%;height:260px;background:#dbeafe;overflow:hidden;">
-    <div id="tileGrid" style="position:absolute;top:0;left:0;width:100%;height:100%;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,1fr);"></div>
-    <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-100%);z-index:20;text-align:center;pointer-events:none;">
-      <div id="pinLabel" style="background:#0f172a;color:#facc15;font-size:11px;font-weight:bold;padding:3px 8px;border-radius:10px;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,0.4);margin-bottom:2px;">📍 कापसी, कांकेर</div>
-      <div style="font-size:30px;line-height:1;">📍</div>
-    </div>
-    <div style="position:absolute;top:10px;left:10px;z-index:30;display:flex;flex-direction:column;gap:4px;">
-      <button type="button" onclick="zoomMap(1)" style="width:32px;height:32px;background:#fff;border:1px solid #94a3b8;border-radius:8px;font-size:18px;font-weight:bold;box-shadow:0 2px 5px rgba(0,0,0,0.2);">+</button>
-      <button type="button" onclick="zoomMap(-1)" style="width:32px;height:32px;background:#fff;border:1px solid #94a3b8;border-radius:8px;font-size:18px;font-weight:bold;box-shadow:0 2px 5px rgba(0,0,0,0.2);">−</button>
-    </div>
-    <a id="openGMapLink" href="https://google.com" target="_blank" style="position:absolute;top:10px;right:10px;z-index:30;background:#fff;color:#0f172a;padding:6px 10px;border-radius:12px;font-size:11px;font-weight:bold;text-decoration:none;box-shadow:0 2px 6px rgba(0,0,0,0.3);">🗺️ Google Maps में खोलें</a>
-    <div id="gpsTxt" style="position:absolute;bottom:8px;left:8px;right:8px;background:rgba(15,23,42,0.92);color:#fff;padding:6px 10px;border-radius:8px;font-size:11px;text-align:center;z-index:30;">📍 कापसी, कांकेर, छत्तीसगढ़ (Auto-Live GPS)</div>
+  <div class="map-box" style="position:relative;width:100%;height:270px;background:#e5e3df;overflow:hidden;">
+    <div id="smoothMap" style="width:100%;height:100%;"></div>
+    <div style="position:absolute;bottom:34px;left:8px;z-index:20;background:rgba(255,255,255,0.92);padding:2px 7px;border-radius:4px;font-size:11px;font-weight:900;color:#4285F4;box-shadow:0 1px 3px rgba(0,0,0,0.2);">G<span style="color:#EA4335">o</span><span style="color:#FBBC05">o</span><span style="color:#4285F4">g</span><span style="color:#34A853">l</span><span style="color:#EA4335">e</span> <span style="color:#475569;font-weight:600">Maps Live</span></div>
+    <a id="openGMapLink" href="https://google.com" target="_blank" style="position:absolute;top:10px;right:10px;z-index:20;background:#fff;color:#0f172a;padding:6px 10px;border-radius:12px;font-size:11px;font-weight:bold;text-decoration:none;box-shadow:0 2px 6px rgba(0,0,0,0.25);">🗺️ Google Maps में खोलें</a>
+    <div id="gpsTxt" style="position:absolute;bottom:6px;left:8px;right:8px;background:rgba(15,23,42,0.92);color:#fff;padding:5px 10px;border-radius:8px;font-size:11px;text-align:center;z-index:20;">📍 कापसी, कांकेर, छत्तीसगढ़ (Auto-Live GPS)</div>
   </div>
   <div class="sheet">
     <input id="pickup" placeholder="वर्तमान लोकेशन लोड हो रही है...">
@@ -205,33 +200,33 @@
     setTimeout(() => { if (mapObj) mapObj.invalidateSize(); }, 300);
   }
 
-  let mapZoom = 15, lastSyncTime = 0;
-  function latLngToTile(lt, lg, z) {
-    const n = Math.pow(2, z);
-    const x = Math.floor((lg + 180) / 360 * n);
-    const rad = lt * Math.PI / 180;
-    const y = Math.floor((1 - Math.log(Math.tan(rad) + 1 / Math.cos(rad)) / Math.PI) / 2 * n);
-    return { x, y };
-  }
+  let glMap = null, glMarker = null, lastSyncTime = 0;
 
-  function renderGoogleTiles(lt, lg) {
-    const grid = document.getElementById('tileGrid');
-    if (!grid) return;
-    const center = latLngToTile(lt, lg, mapZoom);
-    let html = '';
-    for (let dy = 0; dy <= 1; dy++) {
-      for (let dx = -1; dx <= 1; dx++) {
-        const tx = center.x + dx;
-        const ty = center.y + dy;
-        html += '<img src="https://google.com' + tx + '&y=' + ty + '&z=' + mapZoom + '" style="width:100%;height:100%;object-fit:cover;display:block;">';
-      }
+  function renderSmoothMap(lt, lg) {
+    if (!window.maplibregl) return;
+    if (!glMap) {
+      glMap = new maplibregl.Map({
+        container: 'smoothMap',
+        style: {
+          version: 8,
+          sources: {
+            'osm-roads': {
+              type: 'raster',
+              tiles: ['https://openstreetmap.org{z}/{x}/{y}.png', 'https://openstreetmap.org{z}/{x}/{y}.png'],
+              tileSize: 256
+            }
+          },
+          layers: [{ id: 'osm-roads-layer', type: 'raster', source: 'osm-roads', minzoom: 0, maxzoom: 19 }]
+        },
+        center: [lg, lt],
+        zoom: 15
+      });
+      glMap.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-left');
+      glMarker = new maplibregl.Marker({ color: '#EA4335' }).setLngLat([lg, lt]).addTo(glMap);
+    } else {
+      glMap.setCenter([lg, lt]);
+      if (glMarker) glMarker.setLngLat([lg, lt]);
     }
-    grid.innerHTML = html;
-  }
-
-  function zoomMap(delta) {
-    mapZoom = Math.min(18, Math.max(11, mapZoom + delta));
-    renderGoogleTiles(lat, lng);
   }
 
   const cgPlaces = [
@@ -253,7 +248,7 @@
     lat = lt; lng = lg;
     if (!immediate && Date.now() - lastSyncTime < 3500) return;
     lastSyncTime = Date.now();
-    renderGoogleTiles(lt, lg);
+    renderSmoothMap(lt, lg);
     document.getElementById('openGMapLink').href = 'https://google.com' + lt + ',' + lg;
 
     let place = getCGName(lt, lg);
@@ -267,7 +262,6 @@
 
     const pIn = document.getElementById('pickup');
     if (pIn && document.activeElement !== pIn) pIn.value = place;
-    document.getElementById('pinLabel').innerText = '📍 ' + place.split(',')[0];
     document.getElementById('gpsTxt').innerText = '📍 ' + place + ' (' + lt.toFixed(4) + ', ' + lg.toFixed(4) + ')';
   }
 
@@ -277,7 +271,7 @@
     document.getElementById('appBox').style.display = 'block';
     document.getElementById('hamBtn').style.display = 'inline';
     document.getElementById('dUser').innerText = '👤 ' + u.name + ' (' + u.phone + ')';
-    refreshLocationAndMap(lat, lng, true);
+    setTimeout(() => refreshLocationAndMap(lat, lng, true), 150);
     if (navigator.geolocation) {
       navigator.geolocation.watchPosition(p => refreshLocationAndMap(p.coords.latitude, p.coords.longitude, false), () => {}, { enableHighAccuracy: true });
       setInterval(() => navigator.geolocation.getCurrentPosition(p => refreshLocationAndMap(p.coords.latitude, p.coords.longitude, false), () => {}), 3500);
