@@ -280,4 +280,19 @@ app.post('/api/sos', (req, res) => {
   const db = getDB(); db.sosAlerts.unshift({ id: Date.now(), phone: cleanStr(req.body.phone) || 'Unknown', ip: req.ip, mapLink, time: new Date().toLocaleTimeString('hi-IN') });
   saveDB(db); res.json({ success: true, mapLink });
 });
+
+// --- LIVE GPS LOCATION SYNC API ---
+let liveLocations = {};
+app.post('/api/update-location', (req, res) => {
+    const { userId, role, latitude, longitude } = req.body;
+    if (userId && latitude && longitude) {
+        liveLocations[userId] = { role: role || 'user', latitude, longitude, updatedAt: Date.now() };
+        return res.json({ success: true });
+    }
+    res.status(400).json({ success: false });
+});
+app.get('/api/live-locations', (req, res) => {
+    res.json(liveLocations);
+});
+
 app.listen(PORT, '0.0.0.0', () => console.log('🛡️ Peepip Ultra-Secure Server चालू है: ' + PORT));
