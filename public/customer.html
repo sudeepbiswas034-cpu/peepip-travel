@@ -9,6 +9,8 @@ input{width:100%;padding:12px;border:1.5px solid #cbd5e1;border-radius:12px;font
 .sheet{max-width:520px;margin:-10px auto 0;background:#fff;border-radius:20px 20px 0 0;padding:16px;position:relative;z-index:30}
 .v-card{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border:1.5px solid #e2e8f0;border-radius:12px;margin-bottom:8px;cursor:pointer}
 .v-card.active{border:2px solid #0f172a;background:#fefce8}
+.drop-list{max-height:165px;overflow-y:auto;border:1.5px solid #facc15;border-radius:12px;background:#fff;margin-bottom:10px;display:none;box-shadow:0 4px 12px rgba(0,0,0,0.12)}
+.drop-item{padding:10px 12px;border-bottom:1px solid #f1f5f9;font-size:13px;font-weight:600;cursor:pointer;display:flex;justify-content:space-between}
 </style></head><body>
 <div id="sideDrawer" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.65);z-index:9999" onclick="this.style.display='none'">
   <div style="width:260px;height:100%;background:#0f172a;color:#fff;padding:18px" onclick="event.stopPropagation()">
@@ -31,7 +33,7 @@ input{width:100%;padding:12px;border:1.5px solid #cbd5e1;border-radius:12px;font
     <span style="background:#0f172a;color:#facc15;padding:2px 8px;border-radius:6px">P</span> पीपिप ट्रैवल
   </div>
   <div style="display:flex;align-items:center;gap:8px;position:relative">
-    <button class="sos" onclick="alert('🚨 इमरजेंसी सहायता: 112 पर कॉल करें')">🆘 SOS</button>
+    <button class="sos" onclick="triggerSOS()">🆘 SOS</button>
     <button onclick="const m=document.getElementById('dotM');m.style.display=m.style.display==='block'?'none':'block'" style="background:#0f172a;color:#facc15;border:none;width:32px;height:32px;border-radius:50%;font-weight:bold">⋮</button>
     <div id="dotM" style="display:none;position:absolute;top:38px;right:0;background:#fff;border:1px solid #cbd5e1;border-radius:10px;width:180px;box-shadow:0 4px 12px rgba(0,0,0,0.2)">
       <a href="/control.html?role=owner" style="display:block;padding:10px;color:#0f172a;text-decoration:none;font-weight:bold;font-size:13px">👑 Owner लॉगिन</a>
@@ -52,13 +54,22 @@ input{width:100%;padding:12px;border:1.5px solid #cbd5e1;border-radius:12px;font
   <div id="otpArea" style="display:none;margin-top:14px;padding-top:14px;border-top:1px dashed #cbd5e1"><div id="otpMsg" style="background:#dcfce7;color:#166534;padding:8px;border-radius:8px;font-size:14px;font-weight:bold;margin-bottom:10px"></div><input id="gCode" type="tel" maxlength="4" placeholder="4-अंकों का OTP डालें" style="text-align:center;font-size:18px;letter-spacing:4px;border-color:#16a34a"><button type="button" class="btn btn-y" onclick="verifyOtpNow()">✅ OTP वेरिफाई करें और ऐप खोलें</button></div>
 </div></div>
 <div id="appBox" style="display:none">
-  <div style="position:relative;width:100%;height:290px;background:#e5e3df;overflow:hidden;">
-    <img id="streetBuildingMap" src="https://yandex.ru" style="width:100%;height:100%;object-fit:cover;display:block;">
-    <div style="position:absolute;top:10px;left:10px;z-index:25;display:flex;background:#fff;border-radius:8px;overflow:hidden;box-shadow:0 2px 6px rgba(0,0,0,0.25);font-size:12px;font-weight:bold;"><button id="btnMapMode" type="button" onclick="switchMapType('map')" style="border:none;padding:7px 11px;background:#0f172a;color:#fff;">Map</button><button id="btnSatMode" type="button" onclick="switchMapType('sat,skl')" style="border:none;padding:7px 11px;background:#fff;color:#0f172a;">Satellite</button></div>
-    <a id="openGMapLink" href="https://google.com" target="_blank" style="position:absolute;top:10px;right:10px;z-index:25;background:#fff;color:#0f172a;padding:7px 10px;border-radius:8px;font-size:11px;font-weight:bold;text-decoration:none;box-shadow:0 2px 6px rgba(0,0,0,0.25);">🗺️ Google Maps</a>
-    <div style="position:absolute;bottom:38px;right:10px;z-index:25;display:flex;flex-direction:column;gap:6px;align-items:center;"><button type="button" onclick="detectIpAndGps(true)" style="width:36px;height:36px;background:#fff;color:#1a73e8;border:none;border-radius:50%;font-size:18px;box-shadow:0 2px 6px rgba(0,0,0,0.3);">🎯</button><div style="display:flex;flex-direction:column;background:#fff;border-radius:8px;overflow:hidden;box-shadow:0 2px 6px rgba(0,0,0,0.3);"><button type="button" onclick="zoomStreetMap(1)" style="width:36px;height:34px;background:#fff;border:none;border-bottom:1px solid #e2e8f0;font-size:20px;font-weight:bold;">+</button><button type="button" onclick="zoomStreetMap(-1)" style="width:36px;height:34px;background:#fff;border:none;font-size:20px;font-weight:bold;">−</button></div></div>
-    <div style="position:absolute;bottom:36px;left:10px;z-index:20;background:rgba(255,255,255,0.92);padding:2px 7px;border-radius:4px;font-size:12px;font-weight:900;color:#4285F4;">G<span style="color:#EA4335">o</span><span style="color:#FBBC05">o</span><span style="color:#4285F4">g</span><span style="color:#34A853">l</span><span style="color:#EA4335">e</span></div>
+  <div style="position:relative;width:100%;height:280px;background:#e2e8f0;overflow:hidden;">
+    <iframe id="osmLiveFrame" src="https://openstreetmap.org" style="width:100%;height:100%;border:0;display:block;"></iframe>
+    <button type="button" onclick="detectIpAndGps(true)" style="position:absolute;top:10px;right:10px;z-index:25;background:#fff;color:#0f172a;border:none;padding:7px 11px;border-radius:12px;font-size:12px;font-weight:bold;box-shadow:0 2px 6px rgba(0,0,0,0.3);">🎯 My GPS</button>
     <div id="gpsTxt" style="position:absolute;bottom:6px;left:8px;right:8px;background:rgba(15,23,42,0.92);color:#fff;padding:5px 10px;border-radius:8px;font-size:11px;text-align:center;z-index:20;">📡 IP + GPS लोकेशन लोड हो रही है...</div>
   </div>
-  <div class="sheet"><input id="pickup" placeholder="वर्तमान लोकेशन लोड हो रही है..."><input id="drop" placeholder="कहाँ जाना है? (Drop Location लिखें)"><div style="font-weight:900;font-size:16px;margin:8px 0">🚀 Peepip Ride</div><div class="v-card active" onclick="selV('bike','Bike',this)"><b>🏍️ Bike (1 सीट)</b><span>चुनें</span></div><div class="v-card" onclick="selV('car','Cars',this)"><b>🚗 Cars (4 सीट)</b><span>चुनें</span></div><div class="v-card" onclick="selV('auto','Auto',this)"><b>🛺 Auto (3 सीट)</b><span>चुनें</span></div><div class="v-card" onclick="selV('transport','Transportation',this)"><b>🚚 Transportation / Parcel</b><span>चुनें</span></div><button id="bookBtn" class="btn btn-y" onclick="bookNow()">Bike बुक करें</button><div id="rideStatus"></div></div>
-</div><script src="/app.js"></script></body></html>
+  <div class="sheet">
+    <input id="pickup" placeholder="वर्तमान लोकेशन लोड हो रही है...">
+    <input id="drop" onfocus="openDropList()" oninput="filterDropList(this.value)" placeholder="🔴 कहाँ जाना है? (यहाँ टैप करें या जगह चुनें)">
+    <div id="dropScrollBox" class="drop-list"></div>
+    <div style="font-weight:900;font-size:16px;margin:8px 0">🚀 Peepip Ride</div>
+    <div class="v-card active" onclick="selV('bike','Bike',this)"><b>🏍️ Bike (1 सीट)</b><span>चुनें</span></div>
+    <div class="v-card" onclick="selV('car','Cars',this)"><b>🚗 Cars (4 सीट)</b><span>चुनें</span></div>
+    <div class="v-card" onclick="selV('auto','Auto',this)"><b>🛺 Auto (3 सीट)</b><span>चुनें</span></div>
+    <div class="v-card" onclick="selV('transport','Transportation',this)"><b>🚚 Transportation / Parcel</b><span>चुनें</span></div>
+    <button id="bookBtn" class="btn btn-y" onclick="bookNow()">Bike बुक करें</button>
+    <div id="rideStatus"></div>
+  </div>
+</div>
+<script src="/app.js"></script></body></html>
