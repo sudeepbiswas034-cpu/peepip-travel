@@ -107,24 +107,49 @@
     }
   }
 
+  
   async function sendOtpNow() {
     const name = document.getElementById('gName').value.trim();
     const phone = document.getElementById('gPhone').value.trim();
     if (name.length < 2) { alert('⚠️ कृपया पहले अपना पूरा नाम लिखें!'); return; }
     if (phone.length !== 10 || isNaN(phone)) { alert('⚠️ कृपया 10 अंकों का सही मोबाइल नंबर डालें!'); return; }
-    savedOtp = String(Math.floor(1000 + Math.random() * 9000));
-    document.getElementById('otpArea').style.display = 'block';
-    document.getElementById('otpMsg').innerText = '📩 ' + name + ' जी (+91-' + phone + '), आपका सुरक्षा OTP है: ' + savedOtp;
-    fetch('/api/customer/send-otp', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({name, phone}) }).catch(()=>{});
+
+    const btn = document.getElementById('gBtn');
+    btn.disabled = true; btn.innerText = '⏳ SMS भेजा जा रहा है...';
+
+    try {
+      const r = await fetch('/api/customer/send-otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, phone })
+      });
+      const d = await r.json();
+      btn.disabled = false; btn.innerText = '📲 SMS पर OTP भेजें';
+      if (!d.success) { alert('❌ ' + d.error); return; }
+      document.getElementById('otpArea').style.display = 'block';
+      document.getElementById('otpMsg').innerText = '📩 ' + name + ' जी, आपके मोबाइल नंबर +91-' + phone + ' के SMS इनबॉक्स में OTP भेज दिया गया है!';
+    } catch (e) {
+      btn.disabled = false; btn.innerText = '📲 SMS पर OTP भेजें';
+      alert('⚠️ नेटवर्क त्रुटि! कृपया फिर से प्रयास करें।');
+    }
   }
 
-  function verifyOtpNow() {
-    const code = document.getElementById('gCode').value.trim();
-    if (code !== savedOtp) { alert('❌ गलत OTP! कृपया ऊपर दिखाया गया 4-अंकों का OTP डालें।'); return; }
-    const u = { name: document.getElementById('gName').value.trim(), phone: document.getElementById('gPhone').value.trim() };
-    sessionStorage.setItem('ppt_u', JSON.stringify(u));
-    openApp(u);
+  async function verifyOtpNow() {
+    const phone = document.getElementById('gPhone').value.trim();
+    const otp = document.getElementById('gCode').value.trim();
+    if (otp.length !== 4) { alert('⚠️ कृपया SMS में आया 4-अंकों का OTP डालें।'); return; }
+
+    const r = await fetch('/api/customer/verify-otp', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ phone, otp })
+    });
+    const d = await r.json();
+    if (!d.success) { alert('❌ ' + (d.error || 'गलत OTP!')); return; }
+    sessionStorage.setItem('ppt_u', JSON.stringify(d.customer));
+    openApp(d.customer);
   }
+
 
   function selV(t, l, el) {
     document.querySelectorAll('.v-card').forEach(x => x.classList.remove('active'));
