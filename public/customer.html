@@ -3,6 +3,8 @@
 <head>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>पीपिप ट्रैवल | PPIP TRAVEL</title>
+  <link rel="stylesheet" href="https://unpkg.com" />
+  <script src="https://unpkg.com"></script>
   <style>
     *{box-sizing:border-box;font-family:sans-serif}body{margin:0;background:#f1f5f9;padding-bottom:25px}
     .top{background:#facc15;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:100;box-shadow:0 2px 6px rgba(0,0,0,0.1)}
@@ -89,7 +91,7 @@
 
 <div id="appBox" style="display:none">
   <div class="map-box">
-    <iframe id="gMap" src="https://google.com" style="width:100%;height:100%;border:0"></iframe>
+    <div id="liveMapCanvas" style="width:100%;height:100%;z-index:1;"></div>
     <div id="gpsTxt" style="position:absolute;bottom:8px;left:8px;right:8px;background:rgba(15,23,42,0.9);color:#fff;padding:6px;border-radius:8px;font-size:11px;text-align:center">📡 Auto-Live GPS (3s) सक्रिय हो रहा है...</div>
   </div>
   <div class="sheet">
@@ -174,17 +176,37 @@
     openApp(pendingUser);
   }
 
+  
+  let mapObj = null, userMarker = null;
+  function initLiveInteractiveMap(lt, lg) {
+    if (!window.L) return;
+    if (!mapObj) {
+      mapObj = L.map('liveMapCanvas', { zoomControl: true }).setView([lt, lg], 15);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '© Peepip Live GPS'
+      }).addTo(mapObj);
+      userMarker = L.marker([lt, lg]).addTo(mapObj).bindPopup('📍 आपकी लाइव लोकेशन (Peepip GPS)').openPopup();
+    } else {
+      mapObj.setView([lt, lg], mapObj.getZoom());
+      if (userMarker) userMarker.setLatLng([lt, lg]);
+    }
+    setTimeout(() => { if (mapObj) mapObj.invalidateSize(); }, 300);
+  }
+
   function openApp(u) {
     curUser = u;
     document.getElementById('gateBox').style.display = 'none';
     document.getElementById('appBox').style.display = 'block';
     document.getElementById('hamBtn').style.display = 'inline';
     document.getElementById('dUser').innerText = '👤 ' + u.name + ' (' + u.phone + ')';
+    initLiveInteractiveMap(lat, lng);
     if (navigator.geolocation) {
       navigator.geolocation.watchPosition(p => {
         lat = p.coords.latitude; lng = p.coords.longitude;
         document.getElementById('pickup').value = 'Live GPS (' + lat.toFixed(4) + ', ' + lng.toFixed(4) + ')';
         document.getElementById('gpsTxt').innerText = '📡 Auto-Live GPS (3s): ' + lat.toFixed(4) + ', ' + lng.toFixed(4);
+        initLiveInteractiveMap(lat, lng);
       }, () => {});
     }
   }
