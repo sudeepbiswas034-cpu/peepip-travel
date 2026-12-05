@@ -124,11 +124,7 @@ app.get('/api/owner/staff', requireAuth(['owner']), (req, res) => {
 });
 
 const customerOtps = {};
-app.post('/api/customer/send-otp', async (req, res) => {
-  const name = String(req.body.name || '').trim();
-  const phone = String(req.body.phone || '').replace(/\D/g, '');
-  if (name.length < 2) {
-    return res.status(400).json({ error: 'बिना नाम डाले OTP नहीं मिलेगा! कृपया अपना पूरा नाम लिखें।' });
+// old otp removed
   }
   if (!/^[6-9]\d{9}$/.test(phone)) {
     return res.status(400).json({ error: 'कृपया 10 अंकों का सही मोबाइल नंबर डालें।' });
