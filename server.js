@@ -125,13 +125,17 @@ app.get('/api/owner/staff', requireAuth(['owner']), (req, res) => {
 
 const customerOtps = {};
 app.post('/api/customer/send-otp', (req, res) => {
-  const { name, phone } = req.body;
-  if (!name || !/^[6-9]\d{9}$/.test(String(phone))) {
-    return res.status(400).json({ error: 'सही नाम और 10 अंकों का मोबाइल नंबर डालें।' });
+  const name = String(req.body.name || '').trim();
+  const phone = String(req.body.phone || '').replace(/\D/g, '');
+  if (name.length < 2) {
+    return res.status(400).json({ error: 'बिना नाम डाले OTP नहीं मिलेगा! कृपया अपना पूरा नाम लिखें।' });
+  }
+  if (!/^[6-9]\d{9}$/.test(phone)) {
+    return res.status(400).json({ error: 'कृपया 10 अंकों का सही मोबाइल नंबर डालें।' });
   }
   const otp = Math.floor(1000 + Math.random() * 9000).toString();
-  customerOtps[phone] = { otp, name, exp: Date.now() + 300000 };
-  res.json({ success: true, demoOtp: otp, message: 'OTP भेजा गया!' });
+  customerOtps[phone] = { otp, name, exp: Date.now() + 600000 };
+  res.json({ success: true, demoOtp: otp, message: 'एक ही बार में OTP भेज दिया गया है!' });
 });
 
 app.post('/api/customer/verify-otp', (req, res) => {
