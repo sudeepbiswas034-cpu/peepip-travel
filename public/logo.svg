@@ -1,0 +1,6 @@
+<svg xmlns="http://w3.org" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="110" fill="#facc15"/>
+  <circle cx="256" cy="256" r="190" fill="#0f172a"/>
+  <text x="256" y="295" font-size="180" text-anchor="middle" fill="#facc15" font-family="Arial, sans-serif" font-weight="bold">P</text>
+  <text x="256" y="385" font-size="48" text-anchor="middle" fill="#ffffff" font-family="Arial, sans-serif" font-weight="bold">PEEPIPTRAVEL</text>
+</svg>

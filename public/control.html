@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Peepip Secure Portal</title>
+  <style>
+    *{box-sizing:border-box;font-family:sans-serif}body{margin:0;background:#0f172a;color:#f8fafc;padding-bottom:30px}
+    header{background:#facc15;color:#0f172a;padding:12px 16px;display:flex;justify-content:space-between;align-items:center}
+    .box{max-width:540px;margin:14px auto;padding:0 12px}.card{background:#1e293b;padding:16px;border-radius:14px;margin-bottom:14px;border:1px solid #334155}
+    .tabs{display:flex;gap:6px;margin-bottom:14px}.tabs button{flex:1;padding:10px;border:none;border-radius:10px;background:#334155;color:#cbd5e1;font-weight:bold}
+    .tabs button.active{background:#facc15;color:#0f172a}
+    input,select{width:100%;padding:11px;margin:6px 0 12px;border-radius:8px;border:1px solid #475569;background:#0f172a;color:#fff;font-size:14px}
+    .btn{width:100%;padding:12px;border:none;border-radius:10px;background:#facc15;color:#0f172a;font-weight:800;font-size:14px}
+    .btn-g{background:#16a34a;color:#fff}.btn-r{background:#dc2626;color:#fff;padding:5px 10px;width:auto;font-size:12px}
+    .item{background:#0f172a;padding:11px;border-radius:10px;margin-bottom:8px;border:1px solid #334155;font-size:13px}
+    .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.hidden{display:none}
+  </style>
+</head>
+<body>
+<header><b>🛡️ पीपिप ट्रैवल • Secure Portal</b><a href="/customer.html" style="background:#0f172a;color:#facc15;padding:5px 10px;border-radius:8px;text-decoration:none;font-size:12px;font-weight:bold">← कस्टमर ऐप</a></header>
+<div class="box">
+  <div id="loginBox" class="card">
+    <div class="tabs">
+      <button id="t-owner" class="active" onclick="setRole('owner')">👑 Owner</button>
+      <button id="t-admin" onclick="setRole('admin')">🛡️ Admin</button>
+      <button id="t-rider" onclick="setRole('rider')">🏍️ Rider</button>
+    </div>
+    <h3 id="lTitle" style="margin-top:0;color:#facc15">👑 Master Owner लॉगिन</h3>
+    <input id="lId" class="hidden" placeholder="ID या Gmail">
+    <input id="lPass" type="password" placeholder="सुरक्षित पासवर्ड डालें">
+    <button class="btn" onclick="doLogin()">🔐 सुरक्षित लॉगिन करें</button>
+  </div>
+
+  <div id="dashBox" class="hidden">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+      <span id="wTag" style="font-weight:bold;color:#facc15"></span>
+      <button onclick="sessionStorage.clear();location.reload()" style="background:#475569;color:#fff;border:none;padding:6px 12px;border-radius:8px;font-size:12px">लॉगआउट</button>
+    </div>
+
+    <div id="ownerSec" class="hidden">
+      <div class="card" style="border:1px solid #facc15">
+        <h3 style="margin-top:0;color:#facc15">👑 नया Admin बनाएं (केवल Owner)</h3>
+        <input id="aName" placeholder="Admin नाम"><input id="aUser" placeholder="Admin ID (जैसे: admin1)"><input id="aPass" type="password" placeholder="Admin पासवर्ड">
+        <button class="btn" onclick="mkAdmin()">+ Admin बनाएं</button><div id="aList" style="margin-top:10px"></div>
+      </div>
+      <div class="card" style="border:1px solid #38bdf8">
+        <h3 style="margin-top:0;color:#38bdf8">🏍️ नया Rider बनाएं (Gmail + Password)</h3>
+        <input id="rName" placeholder="Rider नाम"><input id="rGmail" type="email" placeholder="Rider Gmail ID"><input id="rPass" type="password" placeholder="Rider पासवर्ड"><input id="rVeh" placeholder="गाड़ी नंबर (CG 04 AB 1234)">
+        <button class="btn btn-g" onclick="mkRider()">+ Rider / Driver बनाएं</button><div id="rList" style="margin-top:10px"></div>
+      </div>
+      <div class="card" style="border:1px solid #4ade80;"><h3 style="margin-top:0;color:#4ade80;">📊 कमीशन कंट्रोल % (सिर्फ Owner अधिकार)</h3><div class="grid2"><div><small>🏢 System कमीशन (%)</small><input id="cm_sys" type="number" value="10"></div><div><small>🛡️ Admin कमीशन (%)</small><input id="cm_adm" type="number" value="10"></div><div><small>🏍️ Rider कमीशन (%)</small><input id="cm_rdr" type="number" value="80"></div></div><button class="btn btn-g" onclick="svComm()">✅ कमीशन % सेव करें</button></div><div class="card"><h3 style="margin-top:0">🔑 Owner पासवर्ड बदलें</h3><input id="nOPass" type="password" placeholder="नया पासवर्ड"><button class="btn" onclick="chgPass()">पासवर्ड बदलें</button></div>
+    </div>
+
+    <div id="mgrSec" class="hidden">
+      <div class="card">
+        <h3 style="margin-top:0">💰 प्रति KM रेट कंट्रोल</h3>
+        <div class="grid2">
+          <div><small>Bike (₹/km)</small><input id="rt_bike" type="number"></div><div><small>Auto (₹/km)</small><input id="rt_auto" type="number"></div>
+          <div><small>Car (₹/km)</small><input id="rt_car" type="number"></div><div><small>Cab (₹/km)</small><input id="rt_cab" type="number"></div>
+          <div><small>Transport (₹/km)</small><input id="rt_transport" type="number"></div>
+        </div>
+        <button class="btn btn-g" onclick="svRates()">✅ रेट सेव करें</button>
+      </div>
+      <div class="card" style="border-left:4px solid #38bdf8"><h3 style="margin-top:0;color:#38bdf8">🤖 AI सुरक्षा कमांड</h3><input id="aiCmd" placeholder="AI से पूछें..."><button class="btn" onclick="runAI()">⚡ AI चलाएं</button><div id="aiRep" style="margin-top:8px;font-size:13px"></div></div>
+      <div class="card" style="border-left:4px solid #ef4444"><h3 style="margin-top:0;color:#ef4444">🚨 SOS अलर्ट</h3><div id="sosBox"></div></div>
+    </div>
+
+    <div class="card"><h3 style="margin-top:0">🚖 लाइव राइड्स कंट्रोल</h3><div id="ridesBox">लोड हो रहा है...</div></div>
+  </div>
+</div>
+<script>
+  let role = new URLSearchParams(location.search).get('role') || 'owner';
+  let tok = sessionStorage.getItem('ppt_t') || '', myR = sessionStorage.getItem('ppt_r') || '';
+  function setRole(r) {
+    role = r; ['owner','admin','rider'].forEach(x => document.getElementById('t-'+x).classList.toggle('active', x===r));
+    const idB = document.getElementById('lId');
+    if (r === 'owner') { document.getElementById('lTitle').innerText = '👑 Master Owner (Sudeep Biswas)'; idB.classList.remove('hidden'); idB.placeholder = 'Owner Gmail ID डालें'; }
+    else if (r === 'admin') { document.getElementById('lTitle').innerText = '🛡️ Admin लॉगिन'; idB.classList.remove('hidden'); idB.placeholder = 'Admin ID'; }
+    else { document.getElementById('lTitle').innerText = '🏍️ Rider / Driver लॉगिन'; idB.classList.remove('hidden'); idB.placeholder = 'Gmail ID डालें'; }
+  }
+  setRole(role); if (tok && myR) openDash();
+  async function doLogin() {
+    const r = await fetch('/api/login', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({role, id:document.getElementById('lId').value.trim(), password:document.getElementById('lPass').value}) });
+    const d = await r.json(); if (!d.success) return alert('❌ ' + d.error);
+    tok = d.token; myR = d.role; sessionStorage.setItem('ppt_t', tok); sessionStorage.setItem('ppt_r', myR); openDash();
+  }
+  function openDash() {
+    document.getElementById('loginBox').classList.add('hidden'); document.getElementById('dashBox').classList.remove('hidden');
+    document.getElementById('wTag').innerText = myR === 'owner' ? '👑 Sudeep Biswas (sudeepbiswas034@gmail.com) ✅' : 'लॉगिन: ' + myR.toUpperCase() + ' ✅';
+    if (myR === 'owner') document.getElementById('ownerSec').classList.remove('hidden');
+    if (myR === 'owner' || myR === 'admin') document.getElementById('mgrSec').classList.remove('hidden');
+    loadAll();
+  }
+  async function mkAdmin() {
+    const r = await fetch('/api/owner/create-admin', { method:'POST', headers:{'Content-Type':'application/json','x-auth-token':tok}, body:JSON.stringify({name:document.getElementById('aName').value, username:document.getElementById('aUser').value, password:document.getElementById('aPass').value}) });
+    const d = await r.json(); if (!d.success) return alert(d.error); alert('✅ Admin बन गया!'); loadAll();
+  }
+  async function mkRider() {
+    const r = await fetch('/api/owner/create-rider', { method:'POST', headers:{'Content-Type':'application/json','x-auth-token':tok}, body:JSON.stringify({name:document.getElementById('rName').value, gmail:document.getElementById('rGmail').value, password:document.getElementById('rPass').value, vehicleNo:document.getElementById('rVeh').value}) });
+    const d = await r.json(); if (!d.success) return alert(d.error); alert('✅ Rider बन गया!'); loadAll();
+  }
+  async function delU(type, id) { await fetch('/api/owner/delete-user', { method:'POST', headers:{'Content-Type':'application/json','x-auth-token':tok}, body:JSON.stringify({type, id}) }); loadAll(); }
+  async function chgPass() {
+    const r = await fetch('/api/owner/change-password', { method:'POST', headers:{'Content-Type':'application/json','x-auth-token':tok}, body:JSON.stringify({newPassword:document.getElementById('nOPass').value}) });
+    const d = await r.json(); if (!d.success) return alert(d.error); alert('✅ पासवर्ड बदल गया!');
+  }
+  async function svComm(){const body={systemPct:document.getElementById("cm_sys").value,adminPct:document.getElementById("cm_adm").value,riderPct:document.getElementById("cm_rdr").value};const r=await fetch("/api/owner/commissions",{method:"POST",headers:{"Content-Type":"application/json","x-auth-token":tok},body:JSON.stringify(body)});const d=await r.json();if(!d.success)return alert("❌ "+d.error);alert("✅ नया कमीशन बंटवारा सेव हो गया!");loadAll();}
+  async function svRates() {
+    const body = { bike:document.getElementById('rt_bike').value, auto:document.getElementById('rt_auto').value, car:document.getElementById('rt_car').value, cab:document.getElementById('rt_cab').value, transport:document.getElementById('rt_transport').value };
+    await fetch('/api/admin/rates', { method:'POST', headers:{'Content-Type':'application/json','x-auth-token':tok}, body:JSON.stringify(body) }); alert('✅ रेट सेव!');
+  }
+  async function setFare(id) {
+    const r = await fetch('/api/rides/'+id+'/set-fare', { method:'POST', headers:{'Content-Type':'application/json','x-auth-token':tok}, body:JSON.stringify({km:document.getElementById('km-'+id).value, customFare:document.getElementById('cf-'+id).value}) });
+    const d = await r.json(); if (d.success) { alert('✅ किराया भेज दिया गया!'); loadAll(); }
+  }
+  async function rideAct(id, action) {
+    const p = document.getElementById('pin-'+id);
+    const r = await fetch('/api/rides/'+id+'/action', { method:'POST', headers:{'Content-Type':'application/json','x-auth-token':tok}, body:JSON.stringify({action, pin:p?p.value:''}) });
+    const d = await r.json(); if (!d.success) return alert(d.error); loadAll();
+  }
+  async function runAI() {
+    document.getElementById('aiRep').innerText = '⏳ AI जाँच रहा है...';
+    const r = await fetch('/api/ai/command', { method:'POST', headers:{'Content-Type':'application/json','x-auth-token':tok}, body:JSON.stringify({command:document.getElementById('aiCmd').value}) });
+    const d = await r.json(); document.getElementById('aiRep').innerText = d.reply;
+  }
+  async function loadAll() {
+    if (!tok) return;
+    if (myR === 'owner') {
+      const sr = await fetch('/api/owner/staff', { headers:{'x-auth-token':tok} }); const sd = await sr.json();
+      document.getElementById('aList').innerHTML = (sd.admins||[]).map(a => `<div class="item">🛡️ <b>${a.name}</b> (${a.username}) <button class="btn btn-r" style="float:right" onclick="delU('admin','${a.id}')">हटाएं</button></div>`).join('');
+      document.getElementById('rList').innerHTML = (sd.riders||[]).map(r => `<div class="item">🏍️ <b>${r.name}</b> (${r.gmail}) • ${r.vehicleNo} <button class="btn btn-r" style="float:right" onclick="delU('rider','${r.id}')">हटाएं</button></div>`).join('');
+    }
+    const rr = await fetch('/api/rides'); const rd = await rr.json();
+    if(rd.commissions&&myR==='owner'){['sys','adm','rdr'].forEach((k,i)=>{const key=['systemPct','adminPct','riderPct'][i];const el=document.getElementById('cm_'+k);if(el&&document.activeElement!==el)el.value=rd.commissions[key];});} if (rd.rates && (myR==='owner'||myR==='admin')) {
+      ['bike','auto','car','cab','transport'].forEach(k => { const el=document.getElementById('rt_'+k); if(el && document.activeElement!==el) el.value=rd.rates[k]; });
+      document.getElementById('sosBox').innerHTML = rd.sosAlerts.length ? rd.sosAlerts.map(s => `<div class="item" style="border-color:#ef4444">🚨 ${s.phone} - <a href="${s.mapLink}" target="_blank" style="color:#facc15">मैप</a></div>`).join('') : '<small style="color:#4ade80">✅ सब सुरक्षित है।</small>';
+    }
+    document.getElementById('ridesBox').innerHTML = rd.rides.length ? rd.rides.map(x => `<div class="item"><b>${x.id} [${x.cabType}]</b> • <span style="color:#facc15">${x.status}</span><br><b>${x.pickup} ➔ ${x.drop}</b><br><small>👤 कस्टमर: <b>${x.customerName}</b> (${x.phone}) • समय: ${x.time}</small><br><small>🏍️ राइडर स्टेटस: <b>${x.driverName ? x.driverName + " (ली गई: " + (x.acceptedAt||"") + ")" : "⏳ अभी किसी राइडर ने नहीं ली"}</b></small><br><small>💰 किराया: <b>₹${x.fare}</b> (${x.distance} KM) ${x.split ? "• [System: ₹"+x.split.system+" | Admin: ₹"+x.split.admin+" | Rider: ₹"+x.split.rider+"]" : ""}</small>${(myR==='owner'||myR==='admin')?`<div style="display:flex;gap:6px;margin-top:6px"><input id="km-${x.id}" type="number" placeholder="KM" style="margin:0"><input id="cf-${x.id}" type="number" placeholder="या ₹" style="margin:0"><button class="btn" style="width:auto;padding:0 12px" onclick="setFare('${x.id}')">सेव</button></div>`:''}<div style="margin-top:8px">${(x.status==='WAITING_OWNER_APPROVAL'||x.status==='FARE_CONFIRMED')?`<button class="btn btn-g" onclick="rideAct('${x.id}','ACCEPT')">✅ स्वीकार करें</button>`:''}${x.status==='ACCEPTED'?`<input id="pin-${x.id}" placeholder="कस्टमर PIN" style="margin:4px 0"><button class="btn" onclick="rideAct('${x.id}','START')">🚀 शुरू करें</button>`:''}${x.status==='ON_TRIP'?`<button class="btn btn-g" onclick="rideAct('${x.id}','COMPLETE')">🏁 पूरी करें</button>`:''}</div></div>`).join('') : '<small>कोई बुकिंग नहीं।</small>';
+  }
+  setInterval(loadAll, 4000);
+</script>
+</body>
+</html>

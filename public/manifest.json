@@ -1,0 +1,16 @@
+{
+  "name": "Peepip Travel - पीपिप ट्रैवल छत्तीसगढ़",
+  "short_name": "Peepip Travel",
+  "description": "Chhattisgarh Safe Bike, Auto, Car, Cab & Transport App",
+  "start_url": "/customer.html",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#facc15",
+  "icons": [
+    {
+      "src": "/logo.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml"
+    }
+  ]
+}
