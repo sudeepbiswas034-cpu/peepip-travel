@@ -124,7 +124,7 @@ app.get('/api/owner/staff', requireAuth(['owner']), (req, res) => {
 });
 
 const customerOtps = {};
-app.post('/api/customer/send-otp', (req, res) => {
+app.post('/api/customer/send-otp', async (req, res) => {
   const name = String(req.body.name || '').trim();
   const phone = String(req.body.phone || '').replace(/\D/g, '');
   if (name.length < 2) {
@@ -133,9 +133,38 @@ app.post('/api/customer/send-otp', (req, res) => {
   if (!/^[6-9]\d{9}$/.test(phone)) {
     return res.status(400).json({ error: 'कृपया 10 अंकों का सही मोबाइल नंबर डालें।' });
   }
+
   const otp = Math.floor(1000 + Math.random() * 9000).toString();
   customerOtps[phone] = { otp, name, exp: Date.now() + 600000 };
-  res.json({ success: true, demoOtp: otp, message: 'एक ही बार में OTP भेज दिया गया है!' });
+
+  const smsKey = process.env.FAST2SMS_API_KEY;
+  if (!smsKey) {
+    return res.status(500).json({ error: 'SMS गेटवे सक्रिय नहीं है। कृपया Owner (Render) में FAST2SMS_API_KEY जोड़ें।' });
+  }
+
+  try {
+    const smsRes = await fetch('https://fast2sms.com', {
+      method: 'POST',
+      headers: {
+        'authorization': smsKey,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        route: 'q',
+        message: 'Peepip Travel: आपका सुरक्षा लॉगिन OTP है ' + otp + '। इसे किसी के साथ साझा न करें।',
+        language: 'english',
+        flash: 0,
+        numbers: phone
+      })
+    });
+    const smsData = await smsRes.json();
+    if (!smsData.return) {
+      return res.status(500).json({ error: 'SMS भेजने में समस्या आई: ' + (smsData.message || 'API Key जांचें') });
+    }
+    res.json({ success: true, message: 'आपके मोबाइल नंबर +91-' + phone + ' पर SMS द्वारा OTP भेज दिया गया है!' });
+  } catch (err) {
+    res.status(500).json({ error: 'SMS सर्वर से संपर्क नहीं हो पाया।' });
+  }
 });
 
 app.post('/api/customer/verify-otp', (req, res) => {
