@@ -333,15 +333,6 @@
                 kmBanner.style.cssText = 'display:none;background:#0f172a;color:#fff;padding:10px 14px;border-radius:12px;margin:8px 0;border-left:5px solid #facc15;';
                 chips.parentNode.insertBefore(kmBanner, chips.nextSibling);
 
-                let tmr = null;
-                dInput.addEventListener('input', () => {
-                    clearTimeout(tmr);
-                    tmr = setTimeout(async () => {
-                        if (dInput.value.trim().length < 3) return;
-                        const res = await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&q=' + encodeURIComponent(dInput.value.trim() + ', India') + '&accept-language=hi,en').then(r => r.json());
-                        if (res && res[0]) calculateRouteTo(parseFloat(res[0].lat), parseFloat(res[0].lon), dInput.value.trim());
-                    }, 1000);
-                });
             }
 
             const pInput = document.getElementById('pickup');
