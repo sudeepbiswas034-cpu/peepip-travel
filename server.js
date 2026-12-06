@@ -321,24 +321,83 @@ app.post('/api/rides/:id/pay', (req, res) => {
 app.post('/api/rides/:id/action', requireAuth(['owner', 'admin', 'rider']), (req, res) => {
   const db = getDB(), ride = db.rides.find(r => r.id === req.params.id);
   if (!ride) return res.status(404).json({ error: 'राइड नहीं मिली' });
+
+  if (req.auth.role !== 'rider') {
+    return res.status(403).json({ error: 'यह अधिकार केवल राइडर के पास है।' });
+  }
+
   const u = req.auth.user;
-  if (req.body.action === 'ACCEPT') {
-        if (u.role !== 'rider') return res.status(403).json({ error: 'राइड स्वीकार करने का अधिकार केवल राइडर (Rider) के पास है!' }); ride.status = 'ACCEPTED'; ride.driverName = u.name + ' (Verified ✅)'; ride.riderGmail = u.gmail || ''; ride.acceptedAt = new Date().toLocaleTimeString('hi-IN'); ride.vehicleNo = u.vehicleNo || 'CG 04 Peepip'; }
-  else if (req.body.action === 'START') { if (ride.pin !== req.body.pin) return res.status(400).json({ error: 'गलत PIN' }); ride.status = 'ON_TRIP'; }
-  else if (req.body.action === 'COMPLETE') {
-    ride.status = 'COMPLETED'; ride.completedAt = new Date().toLocaleTimeString('hi-IN');
+  const action = req.body.action;
+
+  if (action === 'ACCEPT') {
+    if (!['WAITING_OWNER_APPROVAL', 'FARE_CONFIRMED'].includes(ride.status)) {
+      return res.status(400).json({ error: 'यह राइड अब स्वीकार नहीं की जा सकती।' });
+    }
+    if (ride.riderId || ride.riderGmail) {
+      return res.status(409).json({ error: 'यह राइड पहले ही स्वीकार की जा चुकी है।' });
+    }
+    ride.status = 'ACCEPTED';
+    ride.riderId = u.id;
+    ride.driverName = u.name + ' (Verified ✅)';
+    ride.riderGmail = u.gmail || '';
+    ride.acceptedAt = new Date().toLocaleTimeString('hi-IN');
+    ride.vehicleNo = u.vehicleNo || 'CG 04 Peepip';
+  }
+  else if (action === 'START') {
+    const assigned = ride.riderId
+      ? ride.riderId === u.id
+      : !!(ride.riderGmail && u.gmail &&
+          ride.riderGmail.toLowerCase() === u.gmail.toLowerCase());
+
+    if (!assigned) return res.status(403).json({ error: 'यह राइड किसी दूसरे राइडर को दी गई है।' });
+    if (ride.status !== 'ACCEPTED') return res.status(400).json({ error: 'राइड शुरू करने की स्थिति सही नहीं है।' });
+    if (String(ride.pin) !== String(req.body.pin || '')) {
+      return res.status(400).json({ error: 'गलत PIN' });
+    }
+    ride.status = 'ON_TRIP';
+    ride.startedAt = new Date().toLocaleTimeString('hi-IN');
+  }
+  else if (action === 'COMPLETE') {
+    const assigned = ride.riderId
+      ? ride.riderId === u.id
+      : !!(ride.riderGmail && u.gmail &&
+          ride.riderGmail.toLowerCase() === u.gmail.toLowerCase());
+
+    if (!assigned) return res.status(403).json({ error: 'यह राइड किसी दूसरे राइडर को दी गई है।' });
+    if (ride.status !== 'ON_TRIP') return res.status(400).json({ error: 'पहले राइड शुरू करें।' });
+
+    ride.status = 'COMPLETED';
+    ride.completedAt = new Date().toLocaleTimeString('hi-IN');
+
     if (!ride.walletCredited && ride.fare > 0) {
       if (!db.wallets) db.wallets = { riders: {} };
       if (!db.wallets.riders) db.wallets.riders = {};
-      const cm = { systemPct: 20, adminPct: 10, riderPct: 70 }; db.commissions = cm;
-      const ow = Math.round(ride.fare * cm.systemPct / 100), ad = Math.round(ride.fare * cm.adminPct / 100), rd = ride.fare - ow - ad;
-      const tRdr = db.riders.find(r => r.gmail === ride.riderGmail) || db.riders[0];
-      if (tRdr) db.wallets.riders[tRdr.id] = (db.wallets.riders[tRdr.id] || 0) + rd;
-      ride.walletCredited = true;
-      ride.split = { system: ow + ' (Direct Owner ✅)', admin: ad + ' (Direct Admin ✅)', rider: rd + ' (Rider Wallet 💳)' };
+
+      const cm = db.commissions || { systemPct: 20, adminPct: 10, riderPct: 70 };
+      const ow = Math.round(ride.fare * cm.systemPct / 100);
+      const ad = Math.round(ride.fare * cm.adminPct / 100);
+      const rd = ride.fare - ow - ad;
+      const tRdr = db.riders.find(r => r.id === ride.riderId) ||
+        db.riders.find(r => r.gmail && ride.riderGmail &&
+          r.gmail.toLowerCase() === ride.riderGmail.toLowerCase());
+
+      if (tRdr) {
+        db.wallets.riders[tRdr.id] = (db.wallets.riders[tRdr.id] || 0) + rd;
+        ride.walletCredited = true;
+      }
+      ride.split = {
+        system: ow + ' (Direct Owner ✅)',
+        admin: ad + ' (Direct Admin ✅)',
+        rider: rd + ' (Rider Wallet 💳)'
+      };
     }
   }
-  saveDB(db); res.json({ success: true, ride });
+  else {
+    return res.status(400).json({ error: 'अमान्य Action' });
+  }
+
+  saveDB(db);
+  res.json({ success: true, ride });
 });
 app.post('/api/wallet/withdraw', requireAuth(['rider']), (req, res) => {
   const amt = Number(req.body.amount), upiId = cleanStr(req.body.upiId);
