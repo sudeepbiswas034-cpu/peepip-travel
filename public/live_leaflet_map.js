@@ -337,23 +337,6 @@
 
             const pInput = document.getElementById('pickup');
             if (pInput) {
-                let pickupTimer = null;
-                pInput.addEventListener('input', () => {
-                    clearTimeout(pickupTimer);
-                    pickupTimer = setTimeout(async () => {
-                        const q = pInput.value.trim();
-                        if (q.length < 3) return;
-                        try {
-                            const results = await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&q=' + encodeURIComponent(q + ', India') + '&accept-language=hi,en').then(r => r.json());
-                            if (results && results[0] && pInput.value.trim() === q) {
-                                const r = results[0];
-                                setUserLocation(parseFloat(r.lat), parseFloat(r.lon), 'Pickup Search');
-                            }
-                        } catch (err) {
-                            console.log('Pickup search unavailable');
-                        }
-                    }, 1000);
-                });
             }
 
             const vGrid = document.querySelector('.v-grid') || (document.querySelector('.v-card') && document.querySelector('.v-card').parentElement);
