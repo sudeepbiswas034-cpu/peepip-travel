@@ -1,0 +1,251 @@
+<!DOCTYPE html><html lang="hi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>पीपिप ट्रैवल | PPIP TRAVEL</title><style>
+*{box-sizing:border-box;font-family:sans-serif}body{margin:0;background:#f1f5f9;padding-bottom:30px}
+.top{background:#facc15;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:100;box-shadow:0 2px 6px rgba(0,0,0,0.1)}
+.sos{background:#dc2626;color:#fff;border:none;padding:6px 12px;border-radius:16px;font-weight:bold}
+.card{max-width:440px;margin:20px auto;background:#fff;border:2px solid #facc15;border-radius:20px;padding:20px 16px;text-align:center;box-shadow:0 8px 20px rgba(0,0,0,0.08)}
+input{width:100%;padding:12px;border:1.5px solid #cbd5e1;border-radius:12px;font-size:14px;font-weight:600;margin-bottom:9px;outline:none}
+.btn{width:100%;background:#0f172a;color:#facc15;border:none;padding:13px;border-radius:12px;font-size:15px;font-weight:800;cursor:pointer}
+.btn-y{background:#facc15;color:#0f172a;font-size:16px;font-weight:900}
+.sheet{max-width:520px;margin:-10px auto 0;background:#fff;border-radius:20px 20px 0 0;padding:16px;position:relative;z-index:30}
+.v-card{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border:1.5px solid #e2e8f0;border-radius:12px;margin-bottom:8px;cursor:pointer}
+.v-card.active{border:2px solid #0f172a;background:#fefce8}
+.drop-list{max-height:165px;overflow-y:auto;border:1.5px solid #facc15;border-radius:12px;background:#fff;margin-bottom:10px;display:none;box-shadow:0 4px 12px rgba(0,0,0,0.12)}
+.drop-item{padding:10px 12px;border-bottom:1px solid #f1f5f9;font-size:13px;font-weight:600;cursor:pointer;display:flex;justify-content:space-between}
+</style>
+
+
+
+<link rel="stylesheet" href="/leaflet.css" />
+<script src="/leaflet.js"></script>
+</head><body>
+<div id="sideDrawer" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.65);z-index:9999" onclick="this.style.display='none'">
+  <div style="width:260px;height:100%;background:#0f172a;color:#fff;padding:18px" onclick="event.stopPropagation()">
+    <b style="color:#facc15;font-size:18px">🛵 PPIP TRAVEL</b><hr style="border-color:#334155">
+    <div id="dUser" style="color:#38bdf8;font-size:13px;margin-bottom:12px"></div>
+    <div onclick="openTab('pay')" style="padding:11px;background:#1e293b;border-radius:8px;margin-bottom:6px">💳 Payment</div>
+    <div onclick="openTab('rides')" style="padding:11px;background:#1e293b;border-radius:8px;margin-bottom:6px">🚖 My Rides</div>
+    <div onclick="openTab('safe')" style="padding:11px;background:#1e293b;border-radius:8px;margin-bottom:6px">🛡️ Safety</div>
+    <div onclick="openTab('rew')" style="padding:11px;background:#1e293b;border-radius:8px;margin-bottom:6px">🎁 My Reward (10 Rides = ₹5)</div>
+    <div onclick="openTab('help')" style="padding:11px;background:#1e293b;border-radius:8px;margin-bottom:6px">❓ Help</div>
+    <div onclick="sessionStorage.clear();location.reload()" style="padding:11px;background:#7f1d1d;border-radius:8px;margin-top:12px">🚪 लॉगआउट</div>
+  </div>
+</div>
+<div id="mModal" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.65);z-index:10000;padding:16px" onclick="this.style.display='none'">
+  <div style="max-width:440px;margin:40px auto;background:#fff;border-radius:16px;padding:16px" onclick="event.stopPropagation()"><b id="mTitle"></b><hr><div id="mBody"></div></div>
+</div>
+<div class="top">
+  <div style="font-weight:900;font-size:18px;display:flex;align-items:center;gap:8px">
+    <span id="hamBtn" onclick="document.getElementById('sideDrawer').style.display='block'" style="display:none;font-size:22px;cursor:pointer">☰</span>
+    <span style="background:#0f172a;color:#facc15;padding:2px 8px;border-radius:6px">P</span> पीपिप ट्रैवल
+  </div>
+  <div style="display:flex;align-items:center;gap:8px;position:relative">
+    <button class="sos" onclick="triggerSOS()">🆘 SOS</button>
+    <button onclick="const m=document.getElementById('dotM');m.style.display=m.style.display==='block'?'none':'block'" style="background:#0f172a;color:#facc15;border:none;width:32px;height:32px;border-radius:50%;font-weight:bold">⋮</button>
+    <div id="dotM" style="display:none;position:absolute;top:38px;right:0;background:#fff;border:1px solid #cbd5e1;border-radius:10px;width:180px;box-shadow:0 4px 12px rgba(0,0,0,0.2)">
+      <a href="/control.html?role=owner" style="display:block;padding:10px;color:#0f172a;text-decoration:none;font-weight:bold;font-size:13px">👑 Owner लॉगिन</a>
+      <a href="/control.html?role=admin" style="display:block;padding:10px;color:#0f172a;text-decoration:none;font-weight:bold;font-size:13px">🛡️ Admin लॉगिन</a>
+      <a href="/control.html?role=rider" style="display:block;padding:10px;color:#0f172a;text-decoration:none;font-weight:bold;font-size:13px">🏍️ Rider लॉगिन</a>
+    </div>
+  </div>
+</div>
+<div id="gateBox" style="padding:0 14px"><div class="card">
+  <div style="width:56px;height:56px;background:#0f172a;color:#facc15;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:900;margin:0 auto 8px">P</div>
+  <h2 style="margin:0 0 12px;font-size:20px">पीपिप ट्रैवल कस्टमर पोर्टल</h2>
+
+  <div style="display:flex;gap:6px;margin-bottom:14px">
+    <button id="tabLogin" type="button" onclick="showTab('login')" style="flex:1;padding:10px;border:none;border-radius:10px;background:#0f172a;color:#facc15;font-weight:bold;cursor:pointer">🔑 यूज़र लॉगिन</button>
+    <button id="tabReg" type="button" onclick="showTab('reg')" style="flex:1;padding:10px;border:none;border-radius:10px;background:#e2e8f0;color:#0f172a;font-weight:bold;cursor:pointer">📝 नया यूज़र जोड़ें</button>
+  </div>
+
+  <div id="loginBox">
+    <input id="lId" placeholder="मोबाइल नंबर या Gmail ID डालें">
+    <input id="lPass" type="password" placeholder="अपना पासवर्ड डालें">
+    <button type="button" class="btn" onclick="loginUser()">🔐 लॉगिन करें और आगे बढ़ें</button>
+    <div style="margin-top:12px;text-align:right"><a href="javascript:void(0)" onclick="openCustForget()" style="color:#dc2626;font-size:13px;font-weight:bold;text-decoration:none">🔑 पासवर्ड भूल गए? (Forget Password)</a></div>
+  </div>
+
+  <div id="regBox" style="display:none">
+    <input id="rName" placeholder="आपका पूरा नाम लिखें">
+    <input id="rPhone" type="tel" maxlength="10" placeholder="10 अंकों का मोबाइल नंबर">
+    <input id="rGmail" type="email" placeholder="आपकी Gmail ID">
+    <input id="rPass" type="password" placeholder="नया पासवर्ड बनाएं">
+    <input id="rConfirmPass" type="password" placeholder="Confirm Password (दोबारा डालें)">
+    <button type="button" class="btn" onclick="registerUser()">➕ नया यूज़र बनाएं और आगे बढ़ें</button>
+  </div>
+
+  <div id="forgetBox" style="display:none;text-align:left;background:#fffbeb;padding:12px;border-radius:12px;border:1.5px solid #facc15;margin-top:8px">
+    <b style="font-size:14px;color:#0f172a">📧 Gmail OTP से नया पासवर्ड बनाएं</b>
+    <input id="fId" type="email" placeholder="आपकी रजिस्टर्ड Gmail ID डालें" style="margin-top:8px">
+    <button type="button" onclick="sendCustResetOtp()" style="width:100%;background:#0f172a;color:#facc15;border:none;padding:10px;border-radius:8px;font-weight:bold;margin-bottom:8px;cursor:pointer">📧 Gmail पर OTP भेजें</button>
+    <div id="fOtpStep" style="display:none">
+      <div id="fOtpShow" style="background:#dcfce7;color:#166534;padding:7px;border-radius:6px;font-size:13px;font-weight:bold;margin-bottom:8px"></div>
+      <input id="fOtpIn" type="tel" maxlength="4" placeholder="4-अंकों का रीसेट OTP डालें">
+      <input id="fNewPass" type="password" placeholder="नया पासवर्ड लिखें">
+      <input id="fConfirmPass" type="password" placeholder="नया पासवर्ड दोबारा डालें">
+      <button type="button" onclick="submitCustReset()" class="btn btn-y">✅ नया पासवर्ड सेव करें</button>
+    </div>
+    <div style="margin-top:8px;text-align:center"><a href="javascript:void(0)" onclick="showTab('login')" style="color:#475569;font-size:12px">← वापस लॉगिन पर जाएं</a></div>
+  </div>
+
+  <div id="otpArea" style="display:none;margin-top:14px;padding-top:14px;border-top:1px dashed #cbd5e1">
+    <div id="otpMsg" style="background:#dcfce7;color:#166534;padding:8px;border-radius:8px;font-size:14px;font-weight:bold;margin-bottom:10px"></div>
+    <input id="gCode" type="tel" maxlength="4" placeholder="4-अंकों का OTP डालें" style="text-align:center;font-size:18px;letter-spacing:4px;border-color:#16a34a">
+    <button type="button" class="btn btn-y" onclick="verifyOtpNow()">✅ OTP वेरिफाई करें और ऐप खोलें</button>
+  </div>
+</div></div>
+
+<div id="appBox" style="display:none">
+  <div style="position:relative;width:100%;height:340px;background:#dbeafe;overflow:hidden;">
+    <div id="peepipLeafletMap" style="width:100%;height:100%;position:absolute;top:0;left:0;z-index:1;"></div>
+    <button type="button" onclick="detectIpAndGps(true)" style="position:absolute;top:10px;right:10px;z-index:25;background:#fff;color:#0f172a;border:none;padding:7px 11px;border-radius:12px;font-size:12px;font-weight:bold;box-shadow:0 2px 6px rgba(0,0,0,0.3);">🎯 My GPS</button>
+    <div id="gpsTxt" style="position:absolute;bottom:6px;left:8px;right:8px;background:rgba(15,23,42,0.92);color:#fff;padding:5px 10px;border-radius:8px;font-size:11px;text-align:center;z-index:20;">📡 IP + GPS लोकेशन लोड हो रही है...</div>
+  </div>
+  <div class="sheet">
+    <input id="pickup" placeholder="वर्तमान लोकेशन लोड हो रही है...">
+    <input id="drop" onfocus="openDropList()" oninput="filterDropList(this.value)" placeholder="🔴 कहाँ जाना है? (यहाँ टैप करें या जगह चुनें)">
+    <div id="dropScrollBox" class="drop-list"></div>
+    <div style="font-weight:900;font-size:16px;margin:8px 0">🚀 Peepip Ride</div>
+    <div class="v-card active" onclick="selV('bike','Bike',this)"><b>🏍️ Bike (1 सीट)</b><span>चुनें</span></div>
+    <div class="v-card" onclick="selV('car','Cars',this)"><b>🚗 Cars (4 सीट)</b><span>चुनें</span></div>
+    <div class="v-card" onclick="selV('auto','Auto',this)"><b>🛺 Auto (3 सीट)</b><span>चुनें</span></div>
+    <div class="v-card" onclick="selV('transport','Transportation',this)"><b>🚚 Transportation / Parcel</b><span>चुनें</span></div>
+    <button id="bookBtn" class="btn btn-y" onclick="bookNow()">Bike बुक करें</button>
+    <div id="rideStatus"></div>
+  </div>
+</div>
+<script src="/app.js"></script><script src="/live_leaflet_map.js?v=1796497730"></script>
+<script>if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(r=>r.forEach(reg=>reg.unregister()));}</script>
+
+<script id="peepipDirectMapEngine">
+(function() {
+    function bootPeepipMap() {
+        const box = document.getElementById('peepipLeafletMap');
+        if (!box || !window.L) {
+            setTimeout(bootPeepipMap, 300);
+            return;
+        }
+        if (box._leaflet_id) return; // Already loaded
+
+        const defaultLat = 19.9145; // Kapsi, Kanker, Chhattisgarh
+        const defaultLng = 80.7511;
+
+        const map = L.map('peepipLeafletMap', { zoomControl: true }).setView([defaultLat, defaultLng], 15);
+        window._peepipMap = map;
+
+        // Google Maps Hindi+English Street & Satellite Layers
+        const gStreet = L.tileLayer('https://google.com{x}&y={y}&z={z}', { maxZoom: 20 });
+        const gSat = L.tileLayer('https://google.com{x}&y={y}&z={z}', { maxZoom: 20 });
+        gStreet.addTo(map);
+        L.control.layers({ "🗺️ Map": gStreet, "🛰️ Satellite": gSat }, null, { position: 'topleft' }).addTo(map);
+
+        const blueIcon = L.divIcon({
+            className: '',
+            html: '<div class="gmap-blue-dot"></div>',
+            iconSize: new Array(24, 24),
+            iconAnchor: [12, 12]
+        });
+
+        let userPin = null;
+        let curLat = defaultLat, curLng = defaultLng;
+        let firstZoom = true;
+
+        function setPin(lat, lng, msg) {
+            curLat = lat; curLng = lng;
+            if (!userPin) {
+                userPin = L.marker([lat, lng], { icon: blueIcon, draggable: true }).addTo(map).bindPopup('<b>' + msg + '</b>');
+                userPin.on('dragend', function(e) {
+                    const p = e.target.getLatLng();
+                    setPin(p.lat, p.lng, 'Selected Pin');
+                });
+            } else {
+                userPin.setLatLng([lat, lng]);
+            }
+            if (firstZoom) {
+                map.setView([lat, lng], 15);
+                firstZoom = false;
+            }
+            const gTxt = document.getElementById('gpsTxt');
+            if (gTxt) gTxt.innerText = '📍 ' + msg + ' (' + lat.toFixed(4) + ', ' + lng.toFixed(4) + ')';
+        }
+
+        window.detectIpAndGps = function(recenter) {
+            if (!navigator.geolocation) {
+                setPin(defaultLat, defaultLng, 'कापसी, कांकेर, छत्तीसगढ़');
+                return;
+            }
+            navigator.geolocation.getCurrentPosition(
+                function(pos) {
+                    if (recenter) firstZoom = true;
+                    setPin(pos.coords.latitude, pos.coords.longitude, 'Live GPS Active');
+                },
+                function() {
+                    if (!userPin) setPin(defaultLat, defaultLng, 'कापसी, कांकेर (मैप पर टैप करें)');
+                },
+                { enableHighAccuracy: false, timeout: 8000, maximumAge: 5000 }
+            );
+        };
+
+        // Tap anywhere on map to drop pin, calculate KM/fare & book directly
+        let tapPin = null, tapLine = null;
+        map.on('click', async function(e) {
+            const dLat = e.latlng.lat, dLng = e.latlng.lng;
+            if (tapPin) map.removeLayer(tapPin);
+            tapPin = L.marker([dLat, dLng]).addTo(map).bindPopup('⏳ दूरी निकाल रहे हैं...').openPopup();
+
+            let place = dLat.toFixed(4) + ', ' + dLng.toFixed(4);
+            try {
+                const g = await fetch('https://openstreetmap.org' + dLat + '&lon=' + dLng + '&accept-language=hi,en').then(r => r.json());
+                if (g && g.display_name) place = g.display_name.split(',').slice(0, 3).join(', ');
+            } catch (err) {}
+
+            const dInp = document.getElementById('drop');
+            if (dInp) dInp.value = place;
+
+            let km = 1, mins = 4, coords = [[curLat, curLng], [dLat, dLng]];
+            try {
+                const r = await fetch('https://project-osrm.org' + curLng + ',' + curLat + ';' + dLng + ',' + dLat + '?overview=full&geometries=geojson').then(res => res.json());
+                if (r && r.routes && r.routes[0]) {
+                    km = Math.max(1, +(r.routes[0].distance / 1000).toFixed(1));
+                    mins = Math.max(2, Math.round(r.routes[0].duration / 60));
+                    coords = r.routes[0].geometry.coordinates.map(c => [c[1], c[0]]);
+                }
+            } catch (err) {}
+
+            window.lastCalculatedKm = km;
+            if (tapLine) map.removeLayer(tapLine);
+            tapLine = L.polyline(coords, { color: '#1a73e8', weight: 6, opacity: 0.9 }).addTo(map);
+
+            const bikeF = window.calculatePeepipFare ? window.calculatePeepipFare('bike', km, 1) : 55;
+            tapPin.setPopupContent(
+                '<div style="text-align:center;min-width:170px;">' +
+                '<div style="font-weight:bold;font-size:13px;">🏁 ' + place + '</div>' +
+                '<div style="color:#1d4ed8;font-weight:bold;font-size:12px;margin:4px 0;">🛣️ ' + km + ' km (~' + mins + ' min) • Bike ₹' + bikeF + '</div>' +
+                '<button type="button" onclick="window.bookFromMapTap()" style="width:100%;padding:7px;background:#0f172a;color:#facc15;border:none;border-radius:7px;font-weight:bold;cursor:pointer;">🚀 यहाँ की राइड बुक करें</button>' +
+                '</div>'
+            ).openPopup();
+        });
+
+        // Fix grey screen whenever appBox opens
+        const appBox = document.getElementById('appBox');
+        if (appBox) {
+            new MutationObserver(function() {
+                if (appBox.style.display !== 'none') {
+                    setTimeout(function() {
+                        map.invalidateSize();
+                        if (userPin) map.setView(userPin.getLatLng(), 15);
+                    }, 150);
+                }
+            }).observe(appBox, { attributes: true, attributeFilter: ['style'] });
+        }
+
+        setInterval(function() { map.invalidateSize(); }, 1000);
+        window.detectIpAndGps(true);
+        setInterval(function() { window.detectIpAndGps(false); }, 3000);
+    }
+
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bootPeepipMap);
+    else bootPeepipMap();
+})();
+</script>
+
+</body></html>
