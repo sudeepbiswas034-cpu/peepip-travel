@@ -150,7 +150,7 @@ input{width:100%;padding:12px;border:1.5px solid #cbd5e1;border-radius:12px;font
   </div>
   <div class="sheet">
     <input id="pickup" placeholder="वर्तमान लोकेशन लोड हो रही है...">
-    <input id="drop" onfocus="openDropList()" oninput="filterDropList(this.value)" placeholder="🔴 कहाँ जाना है? (यहाँ टैप करें या जगह चुनें)">
+    <input id="drop" onfocus="if(!this.value.trim())openDropList()" placeholder="🔴 कहाँ जाना है? (यहाँ टैप करें या जगह चुनें)">
     <div id="dropScrollBox" class="drop-list"></div>
     <div style="font-weight:900;font-size:16px;margin:8px 0">🚀 Peepip Ride</div>
     <div class="v-card active" onclick="selV('bike','Bike',this)"><b>🏍️ Bike (1 सीट)</b><span>चुनें</span></div>
