@@ -169,7 +169,7 @@ function selV(t, l, el) { document.querySelectorAll('.v-card').forEach(x => x.cl
 async function bookNow() {
   const drop = document.getElementById('drop').value.trim(); if (drop === '') { alert('कृपया ड्रॉप लोकेशन चुनें'); return; }
   const r = await fetch('/api/rides', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ customerName: curUser.name, phone: curUser.phone, pickup: document.getElementById('pickup').value, drop, cabType: vType, lat, lng }) });
-  const d = await r.json(); if (d && d.success) { rId = d.ride.id; document.getElementById('rideStatus').innerHTML = '<div style="background:#eff6ff;padding:12px;border-radius:12px;margin-top:10px"><b>✅ बुकिंग सफल: ' + d.ride.id + '</b> | PIN: <b>' + d.ride.pin + '</b></div>'; }
+  const d = await r.json(); if (d && d.success) { rId = d.ride.id; document.getElementById('rideStatus').innerHTML = '<div style="background:#ecfdf5;border:2px solid #16a34a;padding:14px;border-radius:14px;margin-top:12px;text-align:center"><div style="color:#166534;font-weight:900;font-size:16px">✅ बुकिंग सफल हुई!</div><div style="font-size:12px;color:#475569;margin-top:6px">बुकिंग नंबर: <b>' + d.ride.id + '</b></div><div style="margin-top:12px;color:#166534;font-size:13px;font-weight:bold">यात्रा शुरू करने का OTP</div><div style="font-size:32px;letter-spacing:9px;font-weight:900;color:#15803d;padding:8px">' + d.ride.pin + '</div><div style="font-size:12px;color:#475569">यात्रा शुरू करते समय यह OTP अपने Rider को बताएँ।</div></div>'; }
 }
 async function openTab(t) {
   document.getElementById('sideDrawer').style.display = 'none'; document.getElementById('mModal').style.display = 'block';
