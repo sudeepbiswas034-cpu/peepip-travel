@@ -14,7 +14,7 @@
             70% { box-shadow: 0 0 0 16px rgba(26,115,232,0); }
             100% { box-shadow: 0 0 0 4px rgba(26,115,232,0); }
         }
-        .leaflet-control-attribution { display: none !important; }
+        /* OpenStreetMap attribution remains visible */
     `;
     document.head.appendChild(st);
 
@@ -77,10 +77,10 @@
         const map = L.map(mapTarget, { zoomControl: true }).setView([defaultLat, defaultLng], 15);
         window._peepipMap = map;
 
-        const gStreet = L.tileLayer('https://google.com{x}&y={y}&z={z}', { maxZoom: 20 });
-        const gHybrid = L.tileLayer('https://google.com{x}&y={y}&z={z}', { maxZoom: 20 });
+        const gStreet = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' });
+        const gHybrid = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Tiles &copy; Esri' });
         gStreet.addTo(map);
-        L.control.layers({ "🗺️ Google Map": gStreet, "🛰️ Satellite": gHybrid }, null, { position: 'topleft' }).addTo(map);
+        L.control.layers({ "🗺️ OpenStreetMap": gStreet, "🛰️ Satellite": gHybrid }, null, { position: 'topleft' }).addTo(map);
 
         const blueIcon = L.divIcon({
             className: '',
@@ -118,6 +118,26 @@
 
             const gpsTxt = document.getElementById('gpsTxt') || document.getElementById('ctrlGpsTxt');
             if (gpsTxt) gpsTxt.innerText = '📍 ' + label + ' (' + lat.toFixed(4) + ', ' + lng.toFixed(4) + ')';
+            if (!isControl) {
+                const pickupInput = document.getElementById('pickup');
+                if (pickupInput) {
+                    pickupInput.value = 'लोकेशन का पता मिल रहा है...';
+                    pickupInput.dataset.lat = lat;
+                    pickupInput.dataset.lng = lng;
+                    fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=' + lat + '&lon=' + lng + '&accept-language=hi,en')
+                        .then(r => r.json())
+                        .then(g => {
+                            if (pickupInput.dataset.lat == lat && pickupInput.dataset.lng == lng) {
+                                pickupInput.value = g && g.display_name
+                                    ? g.display_name.split(',').slice(0, 4).join(', ')
+                                    : lat.toFixed(5) + ', ' + lng.toFixed(5);
+                            }
+                        })
+                        .catch(() => {
+                            pickupInput.value = lat.toFixed(5) + ', ' + lng.toFixed(5);
+                        });
+                }
+            }
 
             fetch('/api/update-location', {
                 method: 'POST',
@@ -145,7 +165,8 @@
 
         window.detectIpAndGps = function(recenter) {
             if (!navigator.geolocation) {
-                setUserLocation(defaultLat, defaultLng, 'Kapsi, Kanker');
+                const gpsTxt = document.getElementById('gpsTxt') || document.getElementById('ctrlGpsTxt');
+                if (gpsTxt) gpsTxt.innerText = 'GPS उपलब्ध नहीं है';
                 return;
             }
             navigator.geolocation.getCurrentPosition(
@@ -154,7 +175,8 @@
                     setUserLocation(pos.coords.latitude, pos.coords.longitude, isControl ? 'Rider Live GPS' : 'Live GPS Active');
                 },
                 () => {
-                    if (!userMarker) setUserLocation(defaultLat, defaultLng, 'Kapsi, Kanker');
+                    const gpsTxt = document.getElementById('gpsTxt') || document.getElementById('ctrlGpsTxt');
+                    if (gpsTxt) gpsTxt.innerText = 'GPS लोकेशन नहीं मिल सकी। GPS चालू करके दोबारा कोशिश करें।';
                 },
                 { enableHighAccuracy: false, timeout: 8000, maximumAge: 5000 }
             );
@@ -166,37 +188,66 @@
             if (dInput && placeName) dInput.value = placeName;
 
             if (dropMarker) map.removeLayer(dropMarker);
-            dropMarker = L.marker([dLat, dLng]).addTo(map).bindPopup('⏳ दूरी निकाल रहे हैं...').openPopup();
+            dropMarker = L.marker([dLat, dLng]).addTo(map)
+                .bindPopup('दूरी निकाल रहे हैं...').openPopup();
 
-            let km = 1, mins = 4;
-            let latlngs = [[currentLat, currentLng], [dLat, dLng]];
+            if (!userMarker) {
+                dropMarker.setPopupContent('पहले अपनी GPS लोकेशन प्राप्त करें।');
+                return;
+            }
+
             try {
-                const url = 'https://project-osrm.org' + currentLng + ',' + currentLat + ';' + dLng + ',' + dLat + '?overview=full&geometries=geojson';
-                const r = await fetch(url).then(res => res.json());
-                if (r && r.routes && r.routes[0]) {
-                    km = Math.max(1, +(r.routes[0].distance / 1000).toFixed(1));
-                    mins = Math.max(2, Math.round(r.routes[0].duration / 60));
-                    latlngs = r.routes[0].geometry.coordinates.map(c => [c[1], c[0]]);
+                const url = 'https://router.project-osrm.org/route/v1/driving/' +
+                    currentLng + ',' + currentLat + ';' + dLng + ',' + dLat +
+                    '?overview=full&geometries=geojson';
+
+                const response = await fetch(url);
+                if (!response.ok) throw new Error('Route service error');
+
+                const data = await response.json();
+                if (!data || data.code !== 'Ok' || !data.routes || !data.routes[0]) {
+                    throw new Error('Route not found');
                 }
-            } catch (e) {}
 
-            window.lastCalculatedKm = km;
-            if (routeLine) map.removeLayer(routeLine);
-            routeLine = L.polyline(latlngs, { color: '#1a73e8', weight: 6, opacity: 0.9 }).addTo(map);
-            map.fitBounds(routeLine.getBounds(), { padding: [30, 30] });
+                const route = data.routes[0];
+                const km = +(route.distance / 1000).toFixed(1);
+                const mins = Math.max(1, Math.round(route.duration / 60));
+                if (!Number.isFinite(km) || km <= 0) throw new Error('Invalid distance');
 
-            refreshFareUI(km, mins, placeName || 'Selected Spot');
+                const latlngs = route.geometry.coordinates.map(c => [c[1], c[0]]);
+                window.lastCalculatedKm = km;
 
-            const bikeF = window.calculatePeepipFare('bike', km, 1);
-            dropMarker.setPopupContent(
-                '<div style="text-align:center;min-width:170px;">' +
-                '<div style="font-weight:bold;font-size:13px;">🏁 ' + (placeName || 'मंजिल') + '</div>' +
-                '<div style="color:#1d4ed8;font-weight:bold;font-size:12px;margin:4px 0;">🛣️ ' + km + ' km (~' + mins + ' min) • Bike ₹' + bikeF + '</div>' +
-                '<button type="button" onclick="window.bookFromMapTap()" style="width:100%;padding:7px;background:#0f172a;color:#facc15;border:none;border-radius:7px;font-weight:bold;cursor:pointer;">🚀 यहाँ की राइड बुक करें</button>' +
-                '</div>'
-            ).openPopup();
+                if (routeLine) map.removeLayer(routeLine);
+                routeLine = L.polyline(latlngs, {
+                    color: '#1a73e8', weight: 6, opacity: 0.9
+                }).addTo(map);
+
+                map.fitBounds(routeLine.getBounds(), { padding: [30, 30] });
+                refreshFareUI(km, mins, placeName || 'Selected Spot');
+
+                const bikeF = window.calculatePeepipFare('bike', km, 1);
+                dropMarker.setPopupContent(
+                    '<div style="text-align:center;min-width:170px;">' +
+                    '<div style="font-weight:bold;font-size:13px;">🏁 ' + (placeName || 'मंजिल') + '</div>' +
+                    '<div style="color:#1d4ed8;font-weight:bold;font-size:12px;margin:4px 0;">🛣️ ' +
+                    km + ' km (~' + mins + ' min) • Bike ₹' + bikeF + '</div>' +
+                    '<button type="button" onclick="window.bookFromMapTap()" style="width:100%;padding:7px;background:#0f172a;color:#facc15;border:none;border-radius:7px;font-weight:bold;cursor:pointer;">🚀 यहाँ की राइड बुक करें</button>' +
+                    '</div>'
+                ).openPopup();
+            } catch (error) {
+                if (routeLine) {
+                    map.removeLayer(routeLine);
+                    routeLine = null;
+                }
+                window.lastCalculatedKm = 0;
+                const banner = document.getElementById('peepipKmBanner');
+                if (banner) {
+                    banner.style.display = 'block';
+                    banner.innerText = 'सड़क की दूरी नहीं मिल सकी। GPS और इंटरनेट जाँचकर दोबारा कोशिश करें।';
+                }
+                dropMarker.setPopupContent('सड़क का रास्ता नहीं मिला। कृपया दूसरी जगह चुनें।').openPopup();
+            }
         }
-
         window.bookFromMapTap = function() {
             const btn = document.getElementById('bookBtn');
             if (btn) {
@@ -236,36 +287,48 @@
         }
 
         if (!isControl) {
+            let mapPickMode = 'drop';
+
+            const pickModeBar = document.createElement('div');
+            pickModeBar.id = 'peepipPickModeBar';
+            pickModeBar.style.cssText = 'position:absolute;z-index:1000;top:10px;left:50%;transform:translateX(-50%);display:flex;gap:6px;background:#fff;padding:6px;border-radius:10px;box-shadow:0 2px 8px #0005;';
+            pickModeBar.innerHTML =
+                '<button type="button" data-mode="pickup" style="padding:8px 12px;border:0;border-radius:7px;background:#2563eb;color:white;font-weight:bold;">🔵 Pickup चुनें</button>' +
+                '<button type="button" data-mode="drop" style="padding:8px 12px;border:0;border-radius:7px;background:#0f172a;color:#facc15;font-weight:bold;">🔴 Drop चुनें</button>';
+            map.getContainer().appendChild(pickModeBar);
+            if (L.DomEvent && L.DomEvent.disableClickPropagation) {
+                L.DomEvent.disableClickPropagation(pickModeBar);
+            }
+
+            pickModeBar.querySelectorAll('button').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    mapPickMode = btn.dataset.mode;
+                    pickModeBar.querySelectorAll('button').forEach(b => {
+                        b.style.opacity = b === btn ? '1' : '0.55';
+                    });
+                });
+            });
+
             map.on('click', async function(e) {
                 const dLat = e.latlng.lat, dLng = e.latlng.lng;
-                let placeName = dLat.toFixed(4) + ', ' + dLng.toFixed(4);
+                let placeName = dLat.toFixed(5) + ', ' + dLng.toFixed(5);
                 try {
-                    const g = await fetch('https://openstreetmap.org' + dLat + '&lon=' + dLng + '&accept-language=hi,en').then(r => r.json());
-                    if (g && g.display_name) placeName = g.display_name.split(',').slice(0, 3).join(', ');
+                    const g = await fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=' + dLat + '&lon=' + dLng + '&accept-language=hi,en').then(r => r.json());
+                    if (g && g.display_name) placeName = g.display_name.split(',').slice(0, 4).join(', ');
                 } catch (err) {}
+
+                if (mapPickMode === 'pickup') {
+                    setUserLocation(dLat, dLng, 'Pickup Pin');
+                    const pickupInput = document.getElementById('pickup');
+                    if (pickupInput) pickupInput.value = placeName;
+                    return;
+                }
+
                 calculateRouteTo(dLat, dLng, placeName);
             });
 
             const dInput = document.getElementById('drop');
-            if (dInput && !document.getElementById('peepipQuickPlaces')) {
-                const chips = document.createElement('div');
-                chips.id = 'peepipQuickPlaces';
-                chips.style.cssText = 'display:flex;gap:6px;overflow-x:auto;padding:6px 2px;margin-top:4px;';
-                ['Pakhanjur', 'Premnagar', 'Kapsi', 'Bhanupratappur', 'Kanker'].forEach(p => {
-                    const b = document.createElement('button');
-                    b.type = 'button';
-                    b.innerText = '📍 ' + p;
-                    b.style.cssText = 'background:#eff6ff;color:#1d4ed8;border:1px solid #93c5fd;border-radius:20px;padding:5px 11px;font-size:12px;font-weight:bold;cursor:pointer;flex-shrink:0;';
-                    b.onclick = async function() {
-                        dInput.value = p;
-                        const res = await fetch('https://openstreetmap.org' + encodeURIComponent(p + ', Chhattisgarh, India')).then(r => r.json());
-                        if (res && res[0]) calculateRouteTo(parseFloat(res[0].lat), parseFloat(res[0].lon), p);
-                    };
-                    chips.appendChild(b);
-                });
-                dInput.parentNode.insertBefore(chips, dInput.nextSibling);
-
-                const kmBanner = document.createElement('div');
+            if (dInput && !document.getElementById('peepipKmBanner')) {                const kmBanner = document.createElement('div');
                 kmBanner.id = 'peepipKmBanner';
                 kmBanner.style.cssText = 'display:none;background:#0f172a;color:#fff;padding:10px 14px;border-radius:12px;margin:8px 0;border-left:5px solid #facc15;';
                 chips.parentNode.insertBefore(kmBanner, chips.nextSibling);
@@ -275,8 +338,29 @@
                     clearTimeout(tmr);
                     tmr = setTimeout(async () => {
                         if (dInput.value.trim().length < 3) return;
-                        const res = await fetch('https://openstreetmap.org' + encodeURIComponent(dInput.value.trim() + ', Chhattisgarh, India')).then(r => r.json());
+                        const res = await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&q=' + encodeURIComponent(dInput.value.trim() + ', India') + '&accept-language=hi,en').then(r => r.json());
                         if (res && res[0]) calculateRouteTo(parseFloat(res[0].lat), parseFloat(res[0].lon), dInput.value.trim());
+                    }, 1000);
+                });
+            }
+
+            const pInput = document.getElementById('pickup');
+            if (pInput) {
+                let pickupTimer = null;
+                pInput.addEventListener('input', () => {
+                    clearTimeout(pickupTimer);
+                    pickupTimer = setTimeout(async () => {
+                        const q = pInput.value.trim();
+                        if (q.length < 3) return;
+                        try {
+                            const results = await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&q=' + encodeURIComponent(q + ', India') + '&accept-language=hi,en').then(r => r.json());
+                            if (results && results[0] && pInput.value.trim() === q) {
+                                const r = results[0];
+                                setUserLocation(parseFloat(r.lat), parseFloat(r.lon), 'Pickup Search');
+                            }
+                        } catch (err) {
+                            console.log('Pickup search unavailable');
+                        }
                     }, 1000);
                 });
             }
@@ -305,11 +389,11 @@
                         window.selectedAutoSeats = Number(btn.getAttribute('data-seats')) || 1;
                         seatBox.querySelectorAll('.seat-btn').forEach(b => { b.style.background = '#fff'; b.style.color = '#0f172a'; });
                         btn.style.background = '#0f172a'; btn.style.color = '#facc15';
-                        refreshFareUI(window.lastCalculatedKm || 1, 5, document.getElementById('drop').value || 'Selected');
+                        if (window.lastCalculatedKm > 0) refreshFareUI(window.lastCalculatedKm, 5, document.getElementById('drop').value || 'Selected');
                     });
                 });
             }
-            refreshFareUI(1, 5, 'Kapsi');
+            window.lastCalculatedKm = 0;
         }
 
         const appBox = document.getElementById('appBox');
@@ -324,7 +408,7 @@
 
         setInterval(() => map.invalidateSize(), 1500);
         window.detectIpAndGps(true);
-        setInterval(() => window.detectIpAndGps(false), 3000);
+
     }
 
     window.cancelCustomerRide = function(rideId) {
