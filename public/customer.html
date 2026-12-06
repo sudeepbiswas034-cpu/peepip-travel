@@ -11,6 +11,54 @@ input{width:100%;padding:12px;border:1.5px solid #cbd5e1;border-radius:12px;font
 .v-card.active{border:2px solid #0f172a;background:#fefce8}
 .drop-list{max-height:165px;overflow-y:auto;border:1.5px solid #facc15;border-radius:12px;background:#fff;margin-bottom:10px;display:none;box-shadow:0 4px 12px rgba(0,0,0,0.12)}
 .drop-item{padding:10px 12px;border-bottom:1px solid #f1f5f9;font-size:13px;font-weight:600;cursor:pointer;display:flex;justify-content:space-between}
+
+/* Google Maps inspired pickup and drop search UI */
+#pickup,#drop{
+  height:50px;
+  padding:0 14px 0 44px;
+  margin:0 0 8px;
+  border:1px solid #dadce0;
+  border-radius:10px;
+  background-color:#f8f9fa;
+  color:#202124;
+  font-size:15px;
+  font-weight:500;
+  box-shadow:none;
+  transition:border-color .2s,background .2s;
+}
+#pickup{
+  background-image:radial-gradient(circle,#1a73e8 0 6px,transparent 7px);
+  background-repeat:no-repeat;
+  background-position:17px center;
+}
+#drop{
+  background-image:radial-gradient(circle,#ea4335 0 6px,transparent 7px);
+  background-repeat:no-repeat;
+  background-position:17px center;
+}
+#pickup:focus,#drop:focus{
+  background-color:#fff;
+  border:2px solid #1a73e8;
+  outline:none;
+}
+.drop-list{
+  max-height:230px;
+  overflow-y:auto;
+  border:1px solid #dadce0;
+  border-radius:10px;
+  background:#fff;
+  margin:-3px 0 10px;
+  box-shadow:0 4px 12px rgba(60,64,67,.18);
+}
+.drop-item{
+  min-height:52px;
+  padding:10px 14px;
+  border-bottom:1px solid #f1f3f4;
+  color:#202124;
+  font-size:14px;
+  font-weight:500;
+}
+
 </style>
 
 
