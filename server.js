@@ -250,14 +250,80 @@ app.post('/api/rides', (req, res) => {
   };
   const db = getDB(); db.rides.unshift(ride); saveDB(db); res.json({ success: true, ride });
 });
-app.get('/api/rides', (req, res) => res.json(getDB()));
-app.post('/api/rides/:id/live-gps', (req, res) => {
-  const db = getDB(), ride = db.rides.find(r => r.id === req.params.id);
-  if (ride) {
-    if (req.body.role === 'rider') { ride.riderLat = req.body.lat; ride.riderLng = req.body.lng; ride.riderUpdated = new Date().toLocaleTimeString('hi-IN'); }
-    else { ride.lat = req.body.lat; ride.lng = req.body.lng; }
-    saveDB(db);
+app.get('/api/control/dashboard', requireAuth(['owner', 'admin', 'rider']), (req, res) => {
+  const db = getDB();
+  const role = req.auth.role;
+  const user = req.auth.user;
+
+  let rides = db.rides || [];
+
+  if (role === 'rider') {
+    rides = rides.filter(ride => {
+      const assigned = ride.riderId
+        ? ride.riderId === user.id
+        : !!(ride.riderGmail && user.gmail &&
+            ride.riderGmail.toLowerCase() === user.gmail.toLowerCase());
+
+      const available = !ride.riderId && !ride.riderGmail &&
+        ['WAITING_OWNER_APPROVAL', 'FARE_CONFIRMED'].includes(ride.status);
+
+      return assigned || available;
+    });
   }
+
+  const safeRides = rides.map(({ pin, clientIp, ...ride }) => ride);
+  const wallets = role === 'rider'
+    ? { riders: { [user.id]: (db.wallets?.riders?.[user.id] || 0) } }
+    : (db.wallets || { riders: {} });
+
+  const myActiveRide = role === 'rider'
+    ? safeRides.find(ride =>
+        ride.riderId === user.id &&
+        ['ACCEPTED', 'ON_TRIP'].includes(ride.status)
+      ) || safeRides.find(ride =>
+        !ride.riderId && ride.riderGmail && user.gmail &&
+        ride.riderGmail.toLowerCase() === user.gmail.toLowerCase() &&
+        ['ACCEPTED', 'ON_TRIP'].includes(ride.status)
+      )
+    : null;
+
+  res.json({
+    rides: safeRides,
+    commissions: db.commissions || {},
+    wallets,
+    rates: db.rates || {},
+    sosAlerts: role === 'rider' ? [] : (db.sosAlerts || []),
+    myActiveRideId: myActiveRide ? myActiveRide.id : null
+  });
+});
+
+// सार्वजनिक GET /api/rides हटाया: पूरा database expose हो रहा था।
+app.post('/api/rides/:id/live-gps', requireAuth(['rider']), (req, res) => {
+  const db = getDB();
+  const ride = db.rides.find(r => r.id === req.params.id);
+  if (!ride) return res.status(404).json({ error: 'राइड नहीं मिली' });
+
+  const user = req.auth.user;
+  const assigned = ride.riderId
+    ? ride.riderId === user.id
+    : !!(ride.riderGmail && user.gmail &&
+        ride.riderGmail.toLowerCase() === user.gmail.toLowerCase());
+
+  if (!assigned) return res.status(403).json({ error: 'यह राइड आपको असाइन नहीं है।' });
+  if (!['ACCEPTED', 'ON_TRIP'].includes(ride.status)) {
+    return res.status(400).json({ error: 'इस राइड के लिए GPS अपडेट उपलब्ध नहीं है।' });
+  }
+
+  const lat = Number(req.body.lat), lng = Number(req.body.lng);
+  if (!Number.isFinite(lat) || !Number.isFinite(lng) ||
+      lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+    return res.status(400).json({ error: 'GPS coordinates सही नहीं हैं।' });
+  }
+
+  ride.riderLat = lat;
+  ride.riderLng = lng;
+  ride.riderUpdated = new Date().toLocaleTimeString('hi-IN');
+  saveDB(db);
   res.json({ success: true });
 });
 app.post('/api/admin/rates', requireAuth(['owner', 'admin']), (req, res) => {
