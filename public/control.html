@@ -107,7 +107,7 @@
     else if (r === 'admin') { document.getElementById('lTitle').innerText = '🛡️ Admin लॉगिन'; idB.classList.remove('hidden'); idB.placeholder = 'Admin ID'; }
     else { document.getElementById('lTitle').innerText = '🏍️ Rider / Driver लॉगिन'; idB.classList.remove('hidden'); idB.placeholder = 'Gmail ID डालें'; }
   }
-  setRole(role); if (tok && myR) openDash();
+  setRole(role);
   async function doLogin() {
     const r = await fetch('/api/login', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({role, id:document.getElementById('lId').value.trim(), password:document.getElementById('lPass').value}) });
     const d = await r.json(); if (!d.success) return alert('❌ ' + d.error);
