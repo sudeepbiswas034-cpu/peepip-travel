@@ -331,7 +331,9 @@
             if (dInput && !document.getElementById('peepipKmBanner')) {                const kmBanner = document.createElement('div');
                 kmBanner.id = 'peepipKmBanner';
                 kmBanner.style.cssText = 'display:none;background:#0f172a;color:#fff;padding:10px 14px;border-radius:12px;margin:8px 0;border-left:5px solid #facc15;';
-                chips.parentNode.insertBefore(kmBanner, chips.nextSibling);
+                const dropList = document.getElementById('dropScrollBox');
+                if (dropList) dropList.insertAdjacentElement('afterend', kmBanner);
+                else dInput.insertAdjacentElement('afterend', kmBanner);
 
             }
 
