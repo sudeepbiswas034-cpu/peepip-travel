@@ -73,7 +73,7 @@
       </div>
       <div class="card" style="border:1px solid #38bdf8">
         <h3 style="margin-top:0;color:#38bdf8">🏍️ नया Rider बनाएं (Gmail + Password)</h3>
-        <input id="rName" placeholder="Rider नाम"><input id="rGmail" type="email" placeholder="Rider Gmail ID"><input id="rPass" type="password" placeholder="Rider पासवर्ड"><input id="rVeh" placeholder="गाड़ी नंबर (CG 04 AB 1234)">
+        <input id="rName" placeholder="Rider नाम"><input id="rGmail" type="email" placeholder="Rider Gmail ID"><input id="rPass" type="password" placeholder="Rider पासवर्ड"><input id="rVeh" placeholder="गाड़ी नंबर (CG 04 AB 1234)"><input id="rPhone" type="tel" inputmode="numeric" maxlength="10" placeholder="Driver मोबाइल नंबर (10 अंक)">
         <button class="btn btn-g" onclick="mkRider()">+ Rider / Driver बनाएं</button><div id="rList" style="margin-top:10px"></div>
       </div>
       <div class="card" style="border:1px solid #4ade80;"><h3 style="margin-top:0;color:#4ade80;">📊 कमीशन कंट्रोल % (सिर्फ Owner अधिकार)</h3><div class="grid2"><div><small>👑 Owner Direct UPI ID</small><input id="ow_upi" value="7587464644@okbizaxis"></div><div><small>🏢 Owner कमीशन (%)</small><input id="cm_sys" type="number" value="30" readonly></div><div><small>🏍️ Rider कमीशन (%)</small><input id="cm_rdr" type="number" value="70" readonly></div>
@@ -126,7 +126,7 @@
     const d = await r.json(); if (!d.success) return alert(d.error); alert('✅ Admin बन गया!'); loadAll();
   }
   async function mkRider() {
-    const r = await fetch('/api/owner/create-rider', { method:'POST', headers:{'Content-Type':'application/json','x-auth-token':tok}, body:JSON.stringify({name:document.getElementById('rName').value, gmail:document.getElementById('rGmail').value, password:document.getElementById('rPass').value, vehicleNo:document.getElementById('rVeh').value}) });
+    const r = await fetch('/api/owner/create-rider', { method:'POST', headers:{'Content-Type':'application/json','x-auth-token':tok}, body:JSON.stringify({name:document.getElementById('rName').value, gmail:document.getElementById('rGmail').value, password:document.getElementById('rPass').value, vehicleNo:document.getElementById('rVeh').value, phone:document.getElementById('rPhone').value}) });
     const d = await r.json(); if (!d.success) return alert(d.error); alert('✅ Rider बन गया!'); loadAll();
   }
   async function delU(type, id) { await fetch('/api/owner/delete-user', { method:'POST', headers:{'Content-Type':'application/json','x-auth-token':tok}, body:JSON.stringify({type, id}) }); loadAll(); }

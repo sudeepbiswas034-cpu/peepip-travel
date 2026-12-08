@@ -220,9 +220,10 @@ app.post('/api/owner/create-admin', requireAuth(['owner']), (req, res) => {
   saveDB(db); res.json({ success: true });
 });
 app.post('/api/owner/create-rider', requireAuth(['owner']), (req, res) => {
-  const { name, gmail, password, vehicleNo } = req.body;
-  if (!name || !gmail || !password || !vehicleNo) return res.status(400).json({ error: 'सभी जानकारी भरें' });
-  const db = getDB(); db.riders.push({ id: 'RDR-' + Date.now(), name: cleanStr(name), gmail: cleanStr(gmail), vehicleNo: cleanStr(vehicleNo), passwordHash: hashPass(password) });
+  const { name, gmail, password, vehicleNo, phone } = req.body;
+  const driverPhone = cleanStr(phone).replace(/\D/g, '');
+  if (!name || !gmail || !password || !vehicleNo || !/^\d{10}$/.test(driverPhone)) return res.status(400).json({ error: 'सभी जानकारी भरें और सही 10 अंकों का मोबाइल नंबर डालें' });
+  const db = getDB(); db.riders.push({ id: 'RDR-' + Date.now(), name: cleanStr(name), gmail: cleanStr(gmail), phone: driverPhone, vehicleNo: cleanStr(vehicleNo), passwordHash: hashPass(password) });
   saveDB(db); res.json({ success: true });
 });
 app.post('/api/owner/delete-user', requireAuth(['owner']), (req, res) => {
@@ -267,7 +268,8 @@ app.post('/api/rides', requireAuth(['customer']), (req, res) => {
     distance: 0, fare: 0, fareSetByAdmin: false, pin: Math.floor(1000 + Math.random() * 9000).toString(),
     status: 'WAITING_OWNER_APPROVAL', driverName: null, vehicleNo: null, lat, lng, clientIp: req.ip, time: new Date().toLocaleTimeString('hi-IN')
   };
-  const db = getDB(); db.rides.unshift(ride); saveDB(db); res.json({ success: true, ride });
+  const db = getDB(); db.rides.unshift(ride); saveDB(db); const { pin, ...customerRide } = ride;
+  res.json({ success: true, ride: customerRide });
 });
 app.get('/api/control/dashboard', requireAuth(['owner', 'admin', 'rider']), (req, res) => {
   const db = getDB();
@@ -385,6 +387,18 @@ app.post('/api/rides/:id/set-fare', requireAuth(['owner', 'admin']), (req, res) 
 });
 
 // --- CUSTOMER CANCEL RIDE API ---
+app.get('/api/rides/:id/status', requireAuth(['customer']), (req, res) => {
+  const db = getDB();
+  const ride = (db.rides || []).find(r => r.id === req.params.id);
+  if (!ride) return res.status(404).json({ success: false, error: 'राइड नहीं मिली' });
+  if (ride.phone !== req.auth.user.phone) {
+    return res.status(403).json({ success: false, error: 'यह आपकी राइड नहीं है।' });
+  }
+  const { clientIp, ...safeRide } = ride;
+  if (ride.status !== 'ACCEPTED') delete safeRide.pin;
+  res.json({ success: true, ride: safeRide });
+});
+
 app.post('/api/rides/:id/cancel', requireAuth(['customer']), (req, res) => {
     const db = getDB();
     const ride = db.rides.find(r => r.id === req.params.id);
@@ -392,11 +406,8 @@ app.post('/api/rides/:id/cancel', requireAuth(['customer']), (req, res) => {
     if (ride.phone !== req.auth.user.phone) {
         return res.status(403).json({ success: false, error: 'आप केवल अपनी राइड कैंसिल कर सकते हैं।' });
     }
-    if (ride.status === 'ON_TRIP' || ride.status === 'COMPLETED') {
-        return res.status(400).json({ success: false, error: 'यात्रा शुरू होने के बाद कैंसिल नहीं हो सकती' });
-    }
-    if (ride.status === 'CANCELLED') {
-        return res.status(400).json({ success: false, error: 'यह राइड पहले ही कैंसिल हो चुकी है।' });
+    if (!['WAITING_OWNER_APPROVAL', 'FARE_CONFIRMED'].includes(ride.status)) {
+        return res.status(400).json({ success: false, error: 'Driver द्वारा राइड स्वीकार होने के बाद Customer कैंसिल नहीं कर सकता।' });
     }
     ride.status = 'CANCELLED';
     ride.cancelledAt = new Date().toLocaleTimeString('hi-IN');
@@ -485,22 +496,52 @@ app.post('/api/rides/:id/pay', requireAuth(['customer']), (req, res) => {
 });
 
 app.post('/api/rides/:id/action', requireAuth(['owner', 'admin', 'rider']), (req, res) => {
-  const db = getDB(), ride = db.rides.find(r => r.id === req.params.id);
-  if (!ride) return res.status(404).json({ error: 'राइड नहीं मिली' });
+  const db = getDB(), ride = (db.rides || []).find(r => r.id === req.params.id);
+  if (!ride) return res.status(404).json({ success: false, error: 'राइड नहीं मिली' });
 
-  if (req.auth.role !== 'rider') {
-    return res.status(403).json({ error: 'यह अधिकार केवल राइडर के पास है।' });
+  const role = req.auth.role;
+  const u = req.auth.user;
+  const action = String(req.body.action || '').toUpperCase();
+
+  const assigned = role === 'rider' && (
+    ride.riderId
+      ? ride.riderId === u.id
+      : !!(ride.riderGmail && u.gmail &&
+          ride.riderGmail.toLowerCase() === u.gmail.toLowerCase())
+  );
+
+  if (action === 'CANCEL') {
+    if (ride.status === 'CANCELLED' || ride.status === 'COMPLETED') {
+      return res.status(400).json({ success: false, error: 'यह राइड अब कैंसिल नहीं की जा सकती।' });
+    }
+    if (role === 'owner') {
+      ride.status = 'CANCELLED';
+      ride.cancelledBy = 'OWNER';
+    } else if (role === 'rider') {
+      if (!assigned) return res.status(403).json({ success: false, error: 'यह राइड आपको असाइन नहीं है।' });
+      if (ride.status !== 'ACCEPTED') {
+        return res.status(400).json({ success: false, error: 'Driver केवल OTP शुरू होने से पहले Accepted राइड कैंसिल कर सकता है।' });
+      }
+      ride.status = 'CANCELLED';
+      ride.cancelledBy = 'DRIVER';
+    } else {
+      return res.status(403).json({ success: false, error: 'Admin को राइड कैंसिल करने की अनुमति नहीं है।' });
+    }
+    ride.cancelledAt = new Date().toLocaleTimeString('hi-IN');
+    saveDB(db);
+    return res.json({ success: true, message: 'राइड कैंसिल कर दी गई है।', ride });
   }
 
-  const u = req.auth.user;
-  const action = req.body.action;
+  if (role !== 'rider') {
+    return res.status(403).json({ success: false, error: 'यह Action केवल Driver कर सकता है।' });
+  }
 
   if (action === 'ACCEPT') {
     if (!['WAITING_OWNER_APPROVAL', 'FARE_CONFIRMED'].includes(ride.status)) {
-      return res.status(400).json({ error: 'यह राइड अब स्वीकार नहीं की जा सकती।' });
+      return res.status(400).json({ success: false, error: 'यह राइड अब स्वीकार नहीं की जा सकती।' });
     }
     if (ride.riderId || ride.riderGmail) {
-      return res.status(409).json({ error: 'यह राइड पहले ही स्वीकार की जा चुकी है।' });
+      return res.status(409).json({ success: false, error: 'यह राइड पहले ही स्वीकार की जा चुकी है।' });
     }
     ride.status = 'ACCEPTED';
     ride.riderId = u.id;
@@ -508,37 +549,23 @@ app.post('/api/rides/:id/action', requireAuth(['owner', 'admin', 'rider']), (req
     ride.riderGmail = u.gmail || '';
     ride.acceptedAt = new Date().toLocaleTimeString('hi-IN');
     ride.vehicleNo = u.vehicleNo || 'CG 04 Peepip';
-  }
-  else if (action === 'START') {
-    const assigned = ride.riderId
-      ? ride.riderId === u.id
-      : !!(ride.riderGmail && u.gmail &&
-          ride.riderGmail.toLowerCase() === u.gmail.toLowerCase());
-
-    if (!assigned) return res.status(403).json({ error: 'यह राइड किसी दूसरे राइडर को दी गई है।' });
-    if (ride.status !== 'ACCEPTED') return res.status(400).json({ error: 'राइड शुरू करने की स्थिति सही नहीं है।' });
+    ride.driverPhone = u.phone || '';
+  } else if (action === 'START') {
+    if (!assigned) return res.status(403).json({ success: false, error: 'यह राइड किसी दूसरे राइडर को दी गई है।' });
+    if (ride.status !== 'ACCEPTED') return res.status(400).json({ success: false, error: 'राइड शुरू करने की स्थिति सही नहीं है।' });
     if (String(ride.pin) !== String(req.body.pin || '')) {
-      return res.status(400).json({ error: 'गलत PIN' });
+      return res.status(400).json({ success: false, error: 'गलत OTP' });
     }
     ride.status = 'ON_TRIP';
     ride.startedAt = new Date().toLocaleTimeString('hi-IN');
-  }
-  else if (action === 'COMPLETE') {
-    const assigned = ride.riderId
-      ? ride.riderId === u.id
-      : !!(ride.riderGmail && u.gmail &&
-          ride.riderGmail.toLowerCase() === u.gmail.toLowerCase());
-
-    if (!assigned) return res.status(403).json({ error: 'यह राइड किसी दूसरे राइडर को दी गई है।' });
-    if (ride.status !== 'ON_TRIP') return res.status(400).json({ error: 'पहले राइड शुरू करें।' });
-
+  } else if (action === 'COMPLETE') {
+    if (!assigned) return res.status(403).json({ success: false, error: 'यह राइड किसी दूसरे राइडर को दी गई है।' });
+    if (ride.status !== 'ON_TRIP') return res.status(400).json({ success: false, error: 'पहले राइड शुरू करें।' });
     ride.status = 'COMPLETED';
     ride.completedAt = new Date().toLocaleTimeString('hi-IN');
-
     ensureRideSettlement(db, ride);
-  }
-  else {
-    return res.status(400).json({ error: 'अमान्य Action' });
+  } else {
+    return res.status(400).json({ success: false, error: 'अमान्य Action' });
   }
 
   saveDB(db);

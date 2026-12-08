@@ -165,13 +165,143 @@ function openApp(u) {
   curUser = u; document.getElementById('gateBox').style.display = 'none'; document.getElementById('appBox').style.display = 'block';
   document.getElementById('hamBtn').style.display = 'inline'; document.getElementById('dUser').innerText = '👤 ' + u.name + ' (' + u.phone + ')';
   detectIpAndGps(false);
+    const savedRideId = localStorage.getItem('ppt_customer_ride_id');
+    if (savedRideId) {
+      rId = savedRideId;
+      pollCustomerRide(savedRideId);
+    }
 }
 function selV(t, l, el) { document.querySelectorAll('.v-card').forEach(x => x.classList.remove('active')); el.classList.add('active'); vType = t; document.getElementById('bookBtn').innerText = l + ' बुक करें'; }
-async function bookNow() {
-  const drop = document.getElementById('drop').value.trim(); if (drop === '') { alert('कृपया ड्रॉप लोकेशन चुनें'); return; }
-  const r = await fetch('/api/rides', { method:'POST', headers:{'Content-Type':'application/json', 'x-auth-token': authToken}, body:JSON.stringify({ customerName: curUser.name, phone: curUser.phone, pickup: document.getElementById('pickup').value, drop, cabType: vType, lat, lng }) });
-  const d = await r.json(); if (d && d.success) { rId = d.ride.id; document.getElementById('rideStatus').innerHTML = '<div style="background:#ecfdf5;border:2px solid #16a34a;padding:14px;border-radius:14px;margin-top:12px;text-align:center"><div style="color:#166534;font-weight:900;font-size:16px">✅ बुकिंग सफल हुई!</div><div style="font-size:12px;color:#475569;margin-top:6px">बुकिंग नंबर: <b>' + d.ride.id + '</b></div><div style="margin-top:12px;color:#166534;font-size:13px;font-weight:bold">यात्रा शुरू करने का OTP</div><div style="font-size:32px;letter-spacing:9px;font-weight:900;color:#15803d;padding:8px">' + d.ride.pin + '</div><div style="font-size:12px;color:#475569">यात्रा शुरू करते समय यह OTP अपने Rider को बताएँ।</div></div>'; }
+let ridePollTimer = null;
+
+function escapeRideText(v) {
+  return String(v == null ? '' : v).replace(/[&<>"']/g, c =>
+    ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])
+  );
 }
+
+function renderCustomerRide(ride) {
+  const box = document.getElementById('rideStatus');
+  if (!box || !ride) return;
+
+  const labels = {
+    WAITING_OWNER_APPROVAL: '⏳ बुकिंग भेज दी गई है — मंजूरी का इंतज़ार',
+    FARE_CONFIRMED: '⏳ किराया तय है — Driver के स्वीकार करने का इंतज़ार',
+    ACCEPTED: '✅ Driver ने आपकी राइड स्वीकार कर ली है',
+    ON_TRIP: '🚕 आपकी यात्रा जारी है',
+    COMPLETED: '🏁 आपकी यात्रा पूरी हो गई है',
+    CANCELLED: '❌ यह राइड कैंसिल हो गई है'
+  };
+  const pending = ['WAITING_OWNER_APPROVAL', 'FARE_CONFIRMED'].includes(ride.status);
+
+  let html = '<div style="background:#eff6ff;border:2px solid #3b82f6;padding:14px;border-radius:14px;margin-top:12px;text-align:center">';
+  html += '<div style="font-weight:900;font-size:16px">' +
+    escapeRideText(labels[ride.status] || ride.status) + '</div>';
+  html += '<div style="font-size:12px;margin-top:8px">बुकिंग नंबर: <b>' +
+    escapeRideText(ride.id) + '</b></div>';
+
+  if (ride.status === 'ACCEPTED' || ride.status === 'ON_TRIP' ||
+      ride.status === 'COMPLETED') {
+    html += '<hr><div>Driver: <b>' + escapeRideText(ride.driverName || 'जानकारी उपलब्ध नहीं') + '</b></div>';
+    html += '<div>वाहन: <b>' + escapeRideText(ride.cabType || '') +
+      ' / ' + escapeRideText(ride.vehicleNo || 'जानकारी उपलब्ध नहीं') + '</b></div>';
+    if (ride.driverPhone) html += '<div>फोन: <b>' + escapeRideText(ride.driverPhone) + '</b></div>';
+  }
+
+  if (ride.status === 'ACCEPTED' && ride.pin) {
+    html += '<div style="margin-top:12px;font-weight:bold">यात्रा शुरू करने का OTP</div>';
+    html += '<div style="font-size:32px;letter-spacing:9px;font-weight:900;color:#15803d;padding:8px">' +
+      escapeRideText(ride.pin) + '</div>';
+    html += '<small>यात्रा शुरू करते समय यह OTP Driver को बताएँ।</small>';
+  }
+
+  if (pending) {
+    html += '<button class="btn" style="margin-top:12px;background:#dc2626;color:white" onclick="cancelMyRide()">राइड कैंसिल करें</button>';
+  }
+  html += '</div>';
+  box.innerHTML = html;
+}
+
+async function pollCustomerRide(id) {
+  if (!id || !authToken) return;
+  try {
+    const r = await fetch('/api/rides/' + encodeURIComponent(id) + '/status', {
+      headers: { 'x-auth-token': authToken }
+    });
+    const d = await r.json();
+    if (!r.ok || !d.success) return;
+    renderCustomerRide(d.ride);
+
+    if (['CANCELLED', 'COMPLETED'].includes(d.ride.status)) {
+      clearTimeout(ridePollTimer);
+      localStorage.removeItem('ppt_customer_ride_id');
+      return;
+    }
+  } catch (e) {}
+  clearTimeout(ridePollTimer);
+  ridePollTimer = setTimeout(() => pollCustomerRide(id), 5000);
+}
+
+async function cancelMyRide() {
+  const id = rId || localStorage.getItem('ppt_customer_ride_id');
+  if (!id) return;
+  if (!confirm('क्या आप यह राइड कैंसिल करना चाहते हैं?')) return;
+  try {
+    const r = await fetch('/api/rides/' + encodeURIComponent(id) + '/cancel', {
+      method: 'POST',
+      headers: { 'x-auth-token': authToken }
+    });
+    const d = await r.json();
+    if (!r.ok || !d.success) {
+      alert(d.error || 'राइड कैंसिल नहीं हुई।');
+      pollCustomerRide(id);
+      return;
+    }
+    clearTimeout(ridePollTimer);
+    localStorage.removeItem('ppt_customer_ride_id');
+    rId = null;
+    renderCustomerRide(d.ride);
+    alert('राइड कैंसिल कर दी गई है।');
+  } catch (e) {
+    alert('कनेक्शन की समस्या। दोबारा कोशिश करें।');
+  }
+}
+
+async function bookNow() {
+  const drop = document.getElementById('drop').value.trim();
+  if (drop === '') {
+    alert('कृपया ड्रॉप लोकेशन चुनें');
+    return;
+  }
+  const btn = document.getElementById('bookBtn');
+  btn.disabled = true;
+  try {
+    const r = await fetch('/api/rides', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json', 'x-auth-token':authToken},
+      body: JSON.stringify({
+        customerName: curUser.name,
+        phone: curUser.phone,
+        pickup: document.getElementById('pickup').value,
+        drop, cabType: vType, lat, lng
+      })
+    });
+    const d = await r.json();
+    if (!r.ok || !d.success) {
+      alert(d.error || 'बुकिंग नहीं हो सकी।');
+      btn.disabled = false;
+      return;
+    }
+    rId = d.ride.id;
+    localStorage.setItem('ppt_customer_ride_id', rId);
+    renderCustomerRide(d.ride);
+    pollCustomerRide(rId);
+  } catch (e) {
+    alert('सर्वर से कनेक्शन नहीं हुआ।');
+    btn.disabled = false;
+  }
+}
+
 async function openTab(t) {
   document.getElementById('sideDrawer').style.display = 'none'; document.getElementById('mModal').style.display = 'block';
   const ti = document.getElementById('mTitle'), bo = document.getElementById('mBody');
