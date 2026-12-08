@@ -52,8 +52,8 @@ if (!fs.existsSync(DB_PATH)) {
     owner: { name: 'Sudeep Biswas', gmail: 'sudeepbiswas034@gmail.com', passwordHash: hashPass('owner@2026') },
     admins: [], riders: [], customers: [],
     rates: { bike: 6, auto: 10, car: 14, cab: 18, transport: 25 },
-    commissions: { systemPct: 20, adminPct: 10, riderPct: 70, payoutMode: 'INSTANT (तुरंत)' },
-    upiConfig: { ownerUpi: '7587464644@ybl' },
+    commissions: { ownerPct: 30, riderPct: 70, payoutMode: 'INSTANT (तुरंत)' },
+    upiConfig: { ownerUpi: '7587464644@okbizaxis' },
     wallets: { riders: {} }, rides: [], sosAlerts: [], securityLogs: []
   }, null, 2));
 }
@@ -96,8 +96,8 @@ app.post('/api/customer/register', (req, res) => {
   if (name.length < 2 || phone.length !== 10 || gmail.indexOf('@') === -1 || password.length < 4) return res.status(400).json({ error: 'सभी जानकारी सही भरें' });
   const db = getDB(); if (!db.customers) db.customers = [];
   const ex = db.customers.find(c => c.phone === phone || c.gmail === gmail);
-  if (ex) { ex.name = name; ex.passwordHash = hashPass(password); ex.ip = req.ip; }
-  else db.customers.push({ id: 'CUST-' + Date.now(), name, phone, gmail, passwordHash: hashPass(password), ip: req.ip });
+  if (ex) return res.status(409).json({ success: false, error: 'यह मोबाइल या Gmail पहले से रजिस्टर है। Login करें।' });
+  db.customers.push({ id: 'CUST-' + Date.now(), name, phone, gmail, passwordHash: hashPass(password), ip: req.ip });
   saveDB(db); res.json({ success: true, customer: { name, phone, gmail } });
 });
 
@@ -106,9 +106,16 @@ app.post('/api/customer/login-pass', (req, res) => {
   const id = cleanStr(req.body.id).toLowerCase(), password = String(req.body.password || '');
   const db = getDB(), found = (db.customers || []).find(c => (c.phone === id || c.gmail === id) && c.passwordHash === hashPass(password));
   if (!found) { recordFail(req.ip); return res.status(401).json({ error: 'गलत Login ID या Password' }); }
-  res.json({ success: true, customer: { name: found.name, phone: found.phone, gmail: found.gmail } });
+  res.json({ success: true, token: makeToken('customer', { id: found.id, name: found.name, phone: found.phone, gmail: found.gmail }), customer: { name: found.name, phone: found.phone, gmail: found.gmail } });
 });
 
+
+app.get('/api/customer/rides', requireAuth(['customer']), (req, res) => {
+  const db = getDB();
+  const phone = req.auth.user.phone;
+  const rides = (db.rides || []).filter(r => r.phone === phone);
+  res.json({ success: true, rides });
+});
 
 const resetOtps = {};
 app.post('/api/auth/send-reset-otp', async (req, res) => {
@@ -229,18 +236,30 @@ app.post('/api/owner/change-password', requireAuth(['owner']), (req, res) => {
   const db = getDB(); db.owner.passwordHash = hashPass(req.body.newPassword); saveDB(db); res.json({ success: true });
 });
 app.post('/api/owner/wallet-settings', requireAuth(['owner']), (req, res) => {
-  const s = Number(req.body.systemPct)||0, a = Number(req.body.adminPct)||0, r = Number(req.body.riderPct)||0;
-  if (s + a + r !== 100) return res.status(400).json({ error: 'कुल कमीशन 100% होना चाहिए' });
-  const db = getDB(); db.commissions = { systemPct: s, adminPct: a, riderPct: r, payoutMode: req.body.payoutMode || 'INSTANT (तुरंत)' };
-  if (req.body.ownerUpi) db.upiConfig = { ownerUpi: cleanStr(req.body.ownerUpi) };
-  saveDB(db); res.json({ success: true });
+  const s = Number(req.body.ownerPct ?? 30);
+  const r = Number(req.body.riderPct ?? 70);
+  if (s !== 30 || r !== 70) {
+    return res.status(400).json({ error: 'कमीशन केवल Owner 30% और Driver 70% रहेगा।' });
+  }
+  const db = getDB();
+  db.commissions = {
+    ownerPct: 30,
+    riderPct: 70,
+    payoutMode: 'MANUAL_OWNER'
+  };
+  if (req.body.ownerUpi) {
+    db.upiConfig = { ownerUpi: cleanStr(req.body.ownerUpi) };
+  }
+  saveDB(db);
+  res.json({ success: true, commissions: db.commissions });
 });
 app.get('/api/owner/staff', requireAuth(['owner']), (req, res) => {
   const db = getDB();
   res.json({ admins: db.admins.map(a => ({ id: a.id, name: a.name, username: a.username })), riders: db.riders.map(r => ({ id: r.id, name: r.name, gmail: r.gmail, vehicleNo: r.vehicleNo })) });
 });
-app.post('/api/rides', (req, res) => {
-  const { customerName, phone, pickup, drop, cabType, lat, lng } = req.body;
+app.post('/api/rides', requireAuth(['customer']), (req, res) => {
+  const { pickup, drop, cabType, lat, lng } = req.body;
+  const customerName = req.auth.user.name, phone = req.auth.user.phone;
   if (!pickup || !drop || !phone) return res.status(400).json({ error: 'सभी जानकारी भरें' });
   const ride = {
     id: 'RIDE-' + Math.floor(1000 + Math.random() * 9000), customerName: cleanStr(customerName) || 'यात्री',
@@ -272,9 +291,11 @@ app.get('/api/control/dashboard', requireAuth(['owner', 'admin', 'rider']), (req
   }
 
   const safeRides = rides.map(({ pin, clientIp, ...ride }) => ride);
-  const wallets = role === 'rider'
-    ? { riders: { [user.id]: (db.wallets?.riders?.[user.id] || 0) } }
-    : (db.wallets || { riders: {} });
+  const wallets = role === 'owner'
+    ? (db.wallets || { riders: {} })
+    : role === 'rider'
+      ? { riders: { [user.id]: (db.wallets?.riders?.[user.id] || 0) } }
+      : {};
 
   const myActiveRide = role === 'rider'
     ? safeRides.find(ride =>
@@ -287,14 +308,38 @@ app.get('/api/control/dashboard', requireAuth(['owner', 'admin', 'rider']), (req
       )
     : null;
 
+  const settlements = role === 'owner'
+    ? (db.settlements || [])
+    : role === 'rider'
+      ? (db.settlements || []).filter(x => x.riderId === user.id)
+      : [];
+
   res.json({
     rides: safeRides,
-    commissions: db.commissions || {},
+    settlements,
+    commissions: role === 'owner' ? (db.commissions || { ownerPct: 30, riderPct: 70, payoutMode: 'MANUAL_OWNER' }) : null,
     wallets,
     rates: db.rates || {},
     sosAlerts: role === 'rider' ? [] : (db.sosAlerts || []),
     myActiveRideId: myActiveRide ? myActiveRide.id : null
   });
+});
+
+// Owner records a driver settlement after making the real bank/UPI transfer.
+app.post('/api/owner/settlements/:id/mark-paid', requireAuth(['owner']), (req, res) => {
+  const reference = cleanStr(req.body.reference);
+  if (!reference) return res.status(400).json({ error: 'भुगतान Transaction Reference जरूरी है।' });
+  const db = getDB();
+  const item = (db.settlements || []).find(x => x.id === req.params.id);
+  if (!item) return res.status(404).json({ error: 'Settlement नहीं मिला।' });
+  if (item.status === 'PAID') return res.status(409).json({ error: 'यह भुगतान पहले दर्ज हो चुका है।' });
+  if (item.status !== 'PENDING') return res.status(400).json({ error: 'Settlement की स्थिति सही नहीं है।' });
+  item.status = 'PAID';
+  item.transactionReference = reference;
+  item.paidAt = new Date().toISOString();
+  item.paidBy = req.auth.user.name || 'Owner';
+  saveDB(db);
+  res.json({ success: true, message: 'Driver भुगतान दर्ज हो गया।' });
 });
 
 // सार्वजनिक GET /api/rides हटाया: पूरा database expose हो रहा था।
@@ -340,12 +385,18 @@ app.post('/api/rides/:id/set-fare', requireAuth(['owner', 'admin']), (req, res) 
 });
 
 // --- CUSTOMER CANCEL RIDE API ---
-app.post('/api/rides/:id/cancel', (req, res) => {
+app.post('/api/rides/:id/cancel', requireAuth(['customer']), (req, res) => {
     const db = getDB();
     const ride = db.rides.find(r => r.id === req.params.id);
     if (!ride) return res.status(404).json({ success: false, error: 'राइड नहीं मिली' });
+    if (ride.phone !== req.auth.user.phone) {
+        return res.status(403).json({ success: false, error: 'आप केवल अपनी राइड कैंसिल कर सकते हैं।' });
+    }
     if (ride.status === 'ON_TRIP' || ride.status === 'COMPLETED') {
         return res.status(400).json({ success: false, error: 'यात्रा शुरू होने के बाद कैंसिल नहीं हो सकती' });
+    }
+    if (ride.status === 'CANCELLED') {
+        return res.status(400).json({ success: false, error: 'यह राइड पहले ही कैंसिल हो चुकी है।' });
     }
     ride.status = 'CANCELLED';
     ride.cancelledAt = new Date().toLocaleTimeString('hi-IN');
@@ -372,16 +423,65 @@ app.get('/api/ratings', requireAuth(['owner', 'admin']), (req, res) => {
 });
 
 
+
+function ensureRideSettlement(db, ride) {
+  if (ride.paymentStatus !== 'PAID' || ride.status !== 'COMPLETED' || !(Number(ride.fare) > 0)) return null;
+  if (!Array.isArray(db.settlements)) db.settlements = [];
+  const old = db.settlements.find(x => x.rideId === ride.id);
+  if (old) return old;
+  const rider = (db.riders || []).find(r =>
+    (ride.riderId && r.id === ride.riderId) ||
+    (r.gmail && ride.riderGmail && r.gmail.toLowerCase() === ride.riderGmail.toLowerCase())
+  );
+  if (!rider) return null;
+  const ownerAmount = Math.round(Number(ride.fare) * 30 / 100);
+  const driverAmount = Number(ride.fare) - ownerAmount;
+  const item = {
+    id: 'SET-' + ride.id, rideId: ride.id,
+    riderId: rider.id, riderName: rider.name,
+    riderGmail: rider.gmail, ownerAmount, driverAmount,
+    status: 'PENDING', createdAt: new Date().toISOString()
+  };
+  db.settlements.push(item);
+  ride.settlementId = item.id;
+  ride.split = { owner: ownerAmount, rider: driverAmount };
+  return item;
+}
+
+// Owner manually verifies the customer's UPI payment.
+app.post('/api/owner/rides/:id/verify-payment', requireAuth(['owner']), (req, res) => {
+  const reference = cleanStr(req.body.reference);
+  if (!reference) return res.status(400).json({ error: 'UPI Transaction Reference ID जरूरी है।' });
+  const db = getDB();
+  const ride = (db.rides || []).find(r => r.id === req.params.id);
+  if (!ride) return res.status(404).json({ error: 'राइड नहीं मिली।' });
+  if (ride.paymentStatus === 'PAID') return res.status(409).json({ error: 'भुगतान पहले ही सत्यापित है।' });
+  if (ride.paymentStatus !== 'PAYMENT_PENDING') return res.status(400).json({ error: 'पहले Customer भुगतान अनुरोध करे।' });
+  ride.paymentStatus = 'PAID';
+  ride.paymentReference = reference;
+  ride.paymentVerifiedAt = new Date().toISOString();
+  ride.paymentVerifiedBy = req.auth.user.name || 'Owner';
+  ensureRideSettlement(db, ride);
+  saveDB(db);
+  res.json({ success: true, message: 'Owner द्वारा भुगतान सत्यापित।' });
+});
+
 // --- CUSTOMER PAYMENT STATUS API ---
-app.post('/api/rides/:id/pay', (req, res) => {
+app.post('/api/rides/:id/pay', requireAuth(['customer']), (req, res) => {
     const db = getDB();
-    const ride = db.rides.find(r => r.id === req.params.id);
+    const ride = (db.rides || []).find(r => r.id === req.params.id);
     if (!ride) return res.status(404).json({ success: false, error: 'राइड नहीं मिली' });
-    ride.paymentMode = req.body.paymentMode || 'UPI';
-    ride.paymentStatus = 'PAID';
-    ride.paidAt = new Date().toLocaleTimeString('hi-IN');
-    if (typeof saveDB === 'function') saveDB(db);
-    res.json({ success: true, message: 'पेमेंट कन्फर्म हो गया है!', ride });
+    if (ride.phone !== req.auth.user.phone) {
+        return res.status(403).json({ success: false, error: 'आप इस राइड का भुगतान नहीं कर सकते।' });
+    }
+    if (String(req.body.paymentMode || 'UPI').toUpperCase() !== 'UPI') {
+        return res.status(400).json({ success: false, error: 'केवल Online UPI भुगतान उपलब्ध है।' });
+    }
+    ride.paymentMode = 'UPI';
+    ride.paymentStatus = 'PAYMENT_PENDING';
+    ride.paymentInitiatedAt = new Date().toISOString();
+    saveDB(db);
+    res.json({ success: true, message: 'UPI भुगतान शुरू करें। भुगतान की पुष्टि Owner द्वारा जाँच के बाद होगी।', ride });
 });
 
 app.post('/api/rides/:id/action', requireAuth(['owner', 'admin', 'rider']), (req, res) => {
@@ -435,28 +535,7 @@ app.post('/api/rides/:id/action', requireAuth(['owner', 'admin', 'rider']), (req
     ride.status = 'COMPLETED';
     ride.completedAt = new Date().toLocaleTimeString('hi-IN');
 
-    if (!ride.walletCredited && ride.fare > 0) {
-      if (!db.wallets) db.wallets = { riders: {} };
-      if (!db.wallets.riders) db.wallets.riders = {};
-
-      const cm = db.commissions || { systemPct: 20, adminPct: 10, riderPct: 70 };
-      const ow = Math.round(ride.fare * cm.systemPct / 100);
-      const ad = Math.round(ride.fare * cm.adminPct / 100);
-      const rd = ride.fare - ow - ad;
-      const tRdr = db.riders.find(r => r.id === ride.riderId) ||
-        db.riders.find(r => r.gmail && ride.riderGmail &&
-          r.gmail.toLowerCase() === ride.riderGmail.toLowerCase());
-
-      if (tRdr) {
-        db.wallets.riders[tRdr.id] = (db.wallets.riders[tRdr.id] || 0) + rd;
-        ride.walletCredited = true;
-      }
-      ride.split = {
-        system: ow + ' (Direct Owner ✅)',
-        admin: ad + ' (Direct Admin ✅)',
-        rider: rd + ' (Rider Wallet 💳)'
-      };
-    }
+    ensureRideSettlement(db, ride);
   }
   else {
     return res.status(400).json({ error: 'अमान्य Action' });
@@ -466,13 +545,10 @@ app.post('/api/rides/:id/action', requireAuth(['owner', 'admin', 'rider']), (req
   res.json({ success: true, ride });
 });
 app.post('/api/wallet/withdraw', requireAuth(['rider']), (req, res) => {
-  const amt = Number(req.body.amount), upiId = cleanStr(req.body.upiId);
-  if (!amt || amt <= 0 || !upiId) return res.status(400).json({ error: 'सही राशि और UPI ID डालें' });
-  const db = getDB(), uid = req.auth.user.id;
-  if (!db.wallets || !db.wallets.riders || (db.wallets.riders[uid] || 0) < amt) return res.status(400).json({ error: 'वॉलेट में पर्याप्त बैलेंस नहीं है' });
-  db.wallets.riders[uid] -= amt;
-  const upiPayLink = 'upi://pay?pa=' + encodeURIComponent(upiId) + '&pn=' + encodeURIComponent(req.auth.user.name) + '&am=' + amt + '&cu=INR';
-  saveDB(db); res.json({ success: true, upiPayLink });
+  return res.status(403).json({
+    success: false,
+    error: 'Driver भुगतान Owner द्वारा किया जाएगा। कृपया Owner से संपर्क करें।'
+  });
 });
 app.post('/api/sos', (req, res) => {
   const mapLink = 'https://google.com' + req.body.lat + ',' + req.body.lng;

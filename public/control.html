@@ -76,7 +76,7 @@
         <input id="rName" placeholder="Rider नाम"><input id="rGmail" type="email" placeholder="Rider Gmail ID"><input id="rPass" type="password" placeholder="Rider पासवर्ड"><input id="rVeh" placeholder="गाड़ी नंबर (CG 04 AB 1234)">
         <button class="btn btn-g" onclick="mkRider()">+ Rider / Driver बनाएं</button><div id="rList" style="margin-top:10px"></div>
       </div>
-      <div class="card" style="border:1px solid #4ade80;"><h3 style="margin-top:0;color:#4ade80;">📊 कमीशन कंट्रोल % (सिर्फ Owner अधिकार)</h3><div class="grid2"><div><small>👑 Owner Direct UPI ID</small><input id="ow_upi" value="7587464644@ybl"></div><div><small>🏢 Owner कमीशन (%)</small><input id="cm_sys" type="number" value="10"></div><div><small>🛡️ Admin कमीशन (%)</small><input id="cm_adm" type="number" value="10"></div><div><small>🏍️ Rider कमीशन (%)</small><input id="cm_rdr" type="number" value="80"></div>
+      <div class="card" style="border:1px solid #4ade80;"><h3 style="margin-top:0;color:#4ade80;">📊 कमीशन कंट्रोल % (सिर्फ Owner अधिकार)</h3><div class="grid2"><div><small>👑 Owner Direct UPI ID</small><input id="ow_upi" value="7587464644@okbizaxis"></div><div><small>🏢 Owner कमीशन (%)</small><input id="cm_sys" type="number" value="30" readonly></div><div><small>🏍️ Rider कमीशन (%)</small><input id="cm_rdr" type="number" value="70" readonly></div>
    <div><small>⏱️ पेमेंट सेटलमेंट समय</small><select id="cm_time" style="margin:6px 0;"><option value="INSTANT (तुरंत)">⚡ INSTANT (तुरंत ऑटो-क्रेडिट)</option><option value="DAILY (रोज़ शाम 8 बजे)">📅 DAILY (दैनिक सेटलमेंट)</option><option value="WEEKLY (साप्ताहिक)">🗓️ WEEKLY (साप्ताहिक)</option></select></div></div><button class="btn btn-g" onclick="svComm()">✅ कमीशन % सेव करें</button></div><div class="card"><h3 style="margin-top:0">🔑 Owner पासवर्ड बदलें</h3><input id="nOPass" type="password" placeholder="नया पासवर्ड"><button class="btn" onclick="chgPass()">पासवर्ड बदलें</button></div>
     </div>
 
@@ -134,7 +134,23 @@
     const r = await fetch('/api/owner/change-password', { method:'POST', headers:{'Content-Type':'application/json','x-auth-token':tok}, body:JSON.stringify({newPassword:document.getElementById('nOPass').value}) });
     const d = await r.json(); if (!d.success) return alert(d.error); alert('✅ पासवर्ड बदल गया!');
   }
-  async function svComm(){const body={systemPct:document.getElementById("cm_sys").value,adminPct:document.getElementById("cm_adm").value,riderPct:document.getElementById("cm_rdr").value,payoutMode:document.getElementById("cm_time").value, ownerUpi:document.getElementById("ow_upi").value};const r=await fetch("/api/owner/wallet-settings",{method:"POST",headers:{"Content-Type":"application/json","x-auth-token":tok},body:JSON.stringify(body)});const d=await r.json();if(!d.success)return alert("❌ "+d.error);alert("✅ नया कमीशन बंटवारा सेव हो गया!");loadAll();}
+  async function svComm(){
+    const body = {
+      ownerPct: 30,
+      riderPct: 70,
+      payoutMode: document.getElementById("cm_time").value,
+      ownerUpi: document.getElementById("ow_upi").value
+    };
+    const r = await fetch("/api/owner/wallet-settings", {
+      method:"POST",
+      headers:{"Content-Type":"application/json","x-auth-token":tok},
+      body:JSON.stringify(body)
+    });
+    const d = await r.json();
+    if(!d.success) return alert("❌ "+d.error);
+    alert("✅ Owner 30% और Driver 70% सेव हो गया!");
+    loadAll();
+  }
   async function svRates() {
     const body = { bike:document.getElementById('rt_bike').value, auto:document.getElementById('rt_auto').value, car:document.getElementById('rt_car').value, cab:document.getElementById('rt_cab').value, transport:document.getElementById('rt_transport').value };
     await fetch('/api/admin/rates', { method:'POST', headers:{'Content-Type':'application/json','x-auth-token':tok}, body:JSON.stringify(body) }); alert('✅ रेट सेव!');
@@ -160,7 +176,7 @@
     const r = await fetch('/api/wallet/withdraw', { method:'POST', headers:{'Content-Type':'application/json','x-auth-token':tok}, body:JSON.stringify({ amount, upiId }) });
     const d = await r.json();
     if (!d.success) return alert('❌ ' + d.error);
-    const qr = 'https://qrserver.com' + encodeURIComponent(d.upiPayLink);
+    const qr = 'https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=' + encodeURIComponent(d.upiPayLink);
     document.getElementById('wdResult').innerHTML = '<div style="background:#fff;color:#0f172a;padding:10px;border-radius:10px;text-align:center;"><b>✅ ₹' + amount + ' सेटलमेंट तैयार!</b><img src="' + qr + '" style="margin:6px auto;display:block;"><a href="' + d.upiPayLink + '" style="background:#5f259f;color:#fff;padding:7px 12px;border-radius:8px;text-decoration:none;font-size:12px;font-weight:bold;display:inline-block;">📱 UPI ऐप से सीधे खाते में भेजें</a></div>';
     loadAll();
   }
@@ -201,11 +217,11 @@
       else if (myR === 'rider') bal = Object.values(rd.wallets.riders || {}).reduce((a,b)=>a+b, 0);
       document.getElementById('myWalletBal').innerText = '₹' + bal;
     }
-    if(rd.commissions&&myR==='owner'){['sys','adm','rdr'].forEach((k,i)=>{const key=['systemPct','adminPct','riderPct'][i];const el=document.getElementById('cm_'+k);if(el&&document.activeElement!==el)el.value=rd.commissions[key];});} if (rd.rates && (myR==='owner'||myR==='admin')) {
+    if(rd.commissions&&myR==='owner'){['sys','rdr'].forEach((k,i)=>{const key=['ownerPct','riderPct'][i];const el=document.getElementById('cm_'+k);if(el&&document.activeElement!==el)el.value=rd.commissions[key];});} if (rd.rates && (myR==='owner'||myR==='admin')) {
       ['bike','auto','car','cab','transport'].forEach(k => { const el=document.getElementById('rt_'+k); if(el && document.activeElement!==el) el.value=rd.rates[k]; });
       document.getElementById('sosBox').innerHTML = rd.sosAlerts.length ? rd.sosAlerts.map(s => `<div class="item" style="border-color:#ef4444">🚨 ${s.phone} - <a href="${s.mapLink}" target="_blank" style="color:#facc15">मैप</a></div>`).join('') : '<small style="color:#4ade80">✅ सब सुरक्षित है।</small>';
     }
-    document.getElementById('ridesBox').innerHTML = rd.rides.length ? rd.rides.map(x => `<div class="item"><b>${x.id} [${x.cabType}]</b> • <span style="color:#facc15">${x.status}</span><br><b>${x.pickup} ➔ ${x.drop}</b> <a href="https://google.com{x.lat||20.0999},${x.lng||80.7113}" target="_blank" style="color:#38bdf8;font-size:11px;">[📡 कस्टमर लाइव GPS]</a><br><small>👤 कस्टमर: <b>${x.customerName}</b> (${x.phone}) • समय: ${x.time}</small><br><small>🏍️ राइडर स्टेटस: <b>${x.driverName ? x.driverName + " (ली गई: " + (x.acceptedAt||"") + ")" : "⏳ अभी किसी राइडर ने नहीं ली"}</b></small><br><small>💰 किराया: <b>₹${x.fare}</b> (${x.distance} KM) ${x.split ? "• [System: ₹"+x.split.system+" | Admin: ₹"+x.split.admin+" | Rider: ₹"+x.split.rider+"]" : ""}</small>${(myR==='owner'||myR==='admin')?`<div style="display:flex;gap:6px;margin-top:6px"><input id="km-${x.id}" type="number" placeholder="KM" style="margin:0"><input id="cf-${x.id}" type="number" placeholder="या ₹" style="margin:0"><button class="btn" style="width:auto;padding:0 12px" onclick="setFare('${x.id}')">सेव</button></div>`:''}<div style="margin-top:8px">${(myR==='rider'&&(x.status==='WAITING_OWNER_APPROVAL'||x.status==='FARE_CONFIRMED'))?`<button class="btn btn-g" onclick="rideAct('${x.id}','ACCEPT')">✅ स्वीकार करें</button>`:''}${myR==='rider'&&x.status==='ACCEPTED'?`<input id="pin-${x.id}" placeholder="कस्टमर PIN" style="margin:4px 0"><button class="btn" onclick="rideAct('${x.id}','START')">🚀 शुरू करें</button>`:''}${myR==='rider'&&x.status==='ON_TRIP'?`<button class="btn btn-g" onclick="rideAct('${x.id}','COMPLETE')">🏁 पूरी करें</button>`:''}</div></div>`).join('') : '<small>कोई बुकिंग नहीं।</small>';
+    document.getElementById('ridesBox').innerHTML = rd.rides.length ? rd.rides.map(x => `<div class="item"><b>${x.id} [${x.cabType}]</b> • <span style="color:#facc15">${x.status}</span><br><b>${x.pickup} ➔ ${x.drop}</b> <a href="https://google.com{x.lat||20.0999},${x.lng||80.7113}" target="_blank" style="color:#38bdf8;font-size:11px;">[📡 कस्टमर लाइव GPS]</a><br><small>👤 कस्टमर: <b>${x.customerName}</b> (${x.phone}) • समय: ${x.time}</small><br><small>🏍️ राइडर स्टेटस: <b>${x.driverName ? x.driverName + " (ली गई: " + (x.acceptedAt||"") + ")" : "⏳ अभी किसी राइडर ने नहीं ली"}</b></small><br><small>💰 किराया: <b>₹${x.fare}</b> (${x.distance} KM) ${x.split ? "• [Owner: ₹"+x.split.owner+" | Driver: ₹"+x.split.rider+"]" : ""}</small>${(myR==='owner'||myR==='admin')?`<div style="display:flex;gap:6px;margin-top:6px"><input id="km-${x.id}" type="number" placeholder="KM" style="margin:0"><input id="cf-${x.id}" type="number" placeholder="या ₹" style="margin:0"><button class="btn" style="width:auto;padding:0 12px" onclick="setFare('${x.id}')">सेव</button></div>`:''}<div style="margin-top:8px">${(myR==='rider'&&(x.status==='WAITING_OWNER_APPROVAL'||x.status==='FARE_CONFIRMED'))?`<button class="btn btn-g" onclick="rideAct('${x.id}','ACCEPT')">✅ स्वीकार करें</button>`:''}${myR==='rider'&&x.status==='ACCEPTED'?`<input id="pin-${x.id}" placeholder="कस्टमर PIN" style="margin:4px 0"><button class="btn" onclick="rideAct('${x.id}','START')">🚀 शुरू करें</button>`:''}${myR==='rider'&&x.status==='ON_TRIP'?`<button class="btn btn-g" onclick="rideAct('${x.id}','COMPLETE')">🏁 पूरी करें</button>`:''}</div></div>`).join('') : '<small>कोई बुकिंग नहीं।</small>';
   }
   setInterval(loadAll, 4000);
 </script>

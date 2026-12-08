@@ -1,5 +1,5 @@
-let curUser = null, pendingUser = null, savedOtp = '', vType = 'bike', rId = null, lat = 20.0999, lng = 80.7113, userIp = '';
-const UPI_ID = '7587464644@ybl';
+let curUser = null, pendingUser = null, savedOtp = '', authToken = localStorage.getItem('ppt_token') || '', vType = 'bike', rId = null, lat = 20.0999, lng = 80.7113, userIp = '';
+const UPI_ID = '7587464644@okbizaxis';
 
 function showTab(t) {
   document.getElementById('otpArea').style.display = 'none';
@@ -20,56 +20,57 @@ function triggerOtp(u) {
   document.getElementById('otpMsg').innerText = '📩 ' + u.name + ' जी (' + u.phone + '), आपका सुरक्षा OTP है: ' + savedOtp;
 }
 
-function registerUser() {
+async function registerUser() {
   const name = document.getElementById('rName').value.trim();
   const phone = document.getElementById('rPhone').value.trim();
   const gmail = document.getElementById('rGmail').value.trim().toLowerCase();
   const password = document.getElementById('rPass').value;
   const confirm = document.getElementById('rConfirmPass').value;
 
-  if (name.length < 2) { alert('⚠️ कृपया अपना पूरा नाम लिखें'); return; }
-  if (phone.length !== 10 || isNaN(phone)) { alert('⚠️ कृपया 10 अंकों का सही मोबाइल नंबर डालें'); return; }
-  if (gmail.indexOf('@') === -1) { alert('⚠️ कृपया सही Gmail ID डालें'); return; }
-  if (password.length < 4) { alert('⚠️ कम से कम 4 अक्षर का पासवर्ड बनाएं'); return; }
-  if (password !== confirm) { alert('❌ Password और Confirm Password एक जैसा नहीं है'); return; }
+  if (name.length < 2 || !/^\d{10}$/.test(phone) || gmail.indexOf('@') === -1 || password.length < 4) {
+    alert('कृपया सभी जानकारी सही भरें।'); return;
+  }
+  if (password !== confirm) { alert('Password और Confirm Password एक जैसा नहीं है।'); return; }
 
-  let list = [];
-  try { list = JSON.parse(localStorage.getItem('peepip_saved_users') || '[]'); } catch(e) {}
-  list = list.filter(u => u.phone !== phone && u.gmail !== gmail);
-  list.push({ name: name, phone: phone, gmail: gmail, password: password });
-  localStorage.setItem('peepip_saved_users', JSON.stringify(list));
-
-  fetch('/api/customer/register', {
-    method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ name: name, phone: phone, gmail: gmail, password: password })
-  }).catch(() => {});
-
-  alert('✅ Successful नया यूज़र (' + name + ') बन गया है। अब Login ID (' + phone + ' या ' + gmail + ') और Password डालकर लॉगिन करें।');
-  showTab('login');
-  document.getElementById('lId').value = phone;
-  document.getElementById('lPass').value = '';
+  try {
+    const r = await fetch('/api/customer/register', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, phone, gmail, password })
+    });
+    const d = await r.json();
+    if (!r.ok || !d.success) { alert(d.error || 'Registration असफल हुआ।'); return; }
+    alert('Registration सफल हुआ। अब अपने Password से Login करें।');
+    showTab('login');
+    document.getElementById('lId').value = phone;
+    document.getElementById('lPass').value = '';
+  } catch (e) {
+    alert('Server से संपर्क नहीं हो पाया। कृपया दोबारा प्रयास करें।');
+  }
 }
 
 async function loginUser() {
   const id = document.getElementById('lId').value.trim().toLowerCase();
   const password = document.getElementById('lPass').value;
-  if (id === '' || password === '') { alert('⚠️ कृपया Login ID और Password दोनों डालें'); return; }
-
-  let list = [];
-  try { list = JSON.parse(localStorage.getItem('peepip_saved_users') || '[]'); } catch(e) {}
-  const localU = list.find(u => (u.phone === id || u.gmail === id) && u.password === password);
-  if (localU) { triggerOtp(localU); return; }
+  if (!id || !password) { alert('Login ID और Password डालें।'); return; }
 
   try {
     const r = await fetch('/api/customer/login-pass', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ id: id, password: password })
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id, password })
     });
     const d = await r.json();
-    if (d && d.success) { triggerOtp(d.customer); return; }
-  } catch(e) {}
-
-  alert('❌ गलत Login ID या Password पहले नया यूज़र बनाएं।');
+    if (!r.ok || !d.success || !d.token) {
+      alert(d.error || 'गलत Login ID या Password।'); return;
+    }
+    authToken = d.token;
+    localStorage.setItem('ppt_token', authToken);
+    localStorage.setItem('ppt_u', JSON.stringify(d.customer));
+    openApp(d.customer);
+  } catch (e) {
+    alert('Server से संपर्क नहीं हो पाया। कृपया दोबारा प्रयास करें।');
+  }
 }
 
 function verifyOtpNow() {
@@ -168,15 +169,21 @@ function openApp(u) {
 function selV(t, l, el) { document.querySelectorAll('.v-card').forEach(x => x.classList.remove('active')); el.classList.add('active'); vType = t; document.getElementById('bookBtn').innerText = l + ' बुक करें'; }
 async function bookNow() {
   const drop = document.getElementById('drop').value.trim(); if (drop === '') { alert('कृपया ड्रॉप लोकेशन चुनें'); return; }
-  const r = await fetch('/api/rides', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ customerName: curUser.name, phone: curUser.phone, pickup: document.getElementById('pickup').value, drop, cabType: vType, lat, lng }) });
+  const r = await fetch('/api/rides', { method:'POST', headers:{'Content-Type':'application/json', 'x-auth-token': authToken}, body:JSON.stringify({ customerName: curUser.name, phone: curUser.phone, pickup: document.getElementById('pickup').value, drop, cabType: vType, lat, lng }) });
   const d = await r.json(); if (d && d.success) { rId = d.ride.id; document.getElementById('rideStatus').innerHTML = '<div style="background:#ecfdf5;border:2px solid #16a34a;padding:14px;border-radius:14px;margin-top:12px;text-align:center"><div style="color:#166534;font-weight:900;font-size:16px">✅ बुकिंग सफल हुई!</div><div style="font-size:12px;color:#475569;margin-top:6px">बुकिंग नंबर: <b>' + d.ride.id + '</b></div><div style="margin-top:12px;color:#166534;font-size:13px;font-weight:bold">यात्रा शुरू करने का OTP</div><div style="font-size:32px;letter-spacing:9px;font-weight:900;color:#15803d;padding:8px">' + d.ride.pin + '</div><div style="font-size:12px;color:#475569">यात्रा शुरू करते समय यह OTP अपने Rider को बताएँ।</div></div>'; }
 }
 async function openTab(t) {
   document.getElementById('sideDrawer').style.display = 'none'; document.getElementById('mModal').style.display = 'block';
   const ti = document.getElementById('mTitle'), bo = document.getElementById('mBody');
-  if (t === 'pay') { const upi = 'upi://pay?pa=' + UPI_ID + '&pn=Peepip%20Travel&cu=INR'; ti.innerText = '💳 Payment'; bo.innerHTML = '<div style="text-align:center"><p>UPI ID: <b>' + UPI_ID + '</b></p><img src="https://qrserver.com' + encodeURIComponent(upi) + '" style="margin:8px auto;display:block"><a href="' + upi + '" style="background:#5f259f;color:#fff;padding:9px 15px;border-radius:8px;text-decoration:none;font-weight:bold;display:inline-block">📱 UPI ऐप खोलें</a></div>'; }
+  if (t === 'pay') { const upi = 'upi://pay?pa=' + UPI_ID + '&pn=Peepip%20Travel&cu=INR'; ti.innerText = '💳 Payment'; bo.innerHTML = '<div style="text-align:center"><p>UPI ID: <b>' + UPI_ID + '</b></p><img src="https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=' + encodeURIComponent(upi) + '" style="margin:8px auto;display:block"><a href="' + upi + '" style="background:#5f259f;color:#fff;padding:9px 15px;border-radius:8px;text-decoration:none;font-weight:bold;display:inline-block">📱 UPI ऐप खोलें</a></div>'; }
   else if (t === 'rew') { ti.innerText = '🎁 My Reward (10 Rides = ₹5)'; bo.innerHTML = 'हर <b>10 राइड</b> पूरी होने पर <b>₹5 का रिवॉर्ड अलर्ट</b> मिलेगा'; }
   else { ti.innerText = 'ℹ️ Peepip Travel'; bo.innerHTML = 'इमरजेंसी: <a href="tel:112"><b>112</b></a> | ईमेल: <b>sudeepbiswas034@gmail.com</b>'; }
 }
 try { curUser = JSON.parse(localStorage.getItem('ppt_u') || 'null'); } catch(e) {}
-if (curUser && curUser.phone) openApp(curUser);
+if (curUser && curUser.phone && authToken) openApp(curUser);
+else {
+  curUser = null;
+  authToken = '';
+  localStorage.removeItem('ppt_u');
+  localStorage.removeItem('ppt_token');
+}

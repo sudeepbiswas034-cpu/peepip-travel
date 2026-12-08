@@ -405,23 +405,15 @@
 })();
 
 
-// --- CUSTOMER PAY OPTION (CASH + UPI APP + LIVE QR CODE ON 7587464644@ybl) ---
+// --- CUSTOMER PAY OPTION (ONLINE UPI ONLY) ---
 (function() {
     if (window.location.pathname.includes('control')) return;
 
-    const OWNER_UPI = '7587464644@ybl';
-    window.selectedPayMode = 'CASH';
+    const OWNER_UPI = '7587464644@okbizaxis';
+    window.selectedPayMode = 'UPI';
 
-    window.setPeepipPayMode = function(mode) {
-        window.selectedPayMode = mode;
-        const cBtn = document.getElementById('payModeCash');
-        const uBtn = document.getElementById('payModeUpi');
-        if (cBtn && uBtn) {
-            cBtn.style.background = mode === 'CASH' ? '#0f172a' : '#fff';
-            cBtn.style.color = mode === 'CASH' ? '#facc15' : '#0f172a';
-            uBtn.style.background = mode === 'UPI' ? '#16a34a' : '#fff';
-            uBtn.style.color = mode === 'UPI' ? '#fff' : '#0f172a';
-        }
+    window.setPeepipPayMode = function() {
+        window.selectedPayMode = 'UPI';
     };
 
     window.openPeepipPayModal = function(amount, rideId) {
@@ -429,7 +421,7 @@
         const upiUrl = 'upi://pay?pa=' + encodeURIComponent(OWNER_UPI) +
             '&pn=' + encodeURIComponent('Peepip Travel') +
             '&am=' + amt + '&cu=INR&tn=' + encodeURIComponent('Ride ' + (rideId || 'Peepip'));
-        const qrImgUrl = 'https://qrserver.com' + encodeURIComponent(upiUrl);
+        const qrImgUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=' + encodeURIComponent(upiUrl);
 
         let modal = document.getElementById('peepipUpiModal');
         if (!modal) {
@@ -454,17 +446,30 @@
     };
 
     window.confirmPeepipPaid = async function(rideId) {
-        if (rideId) {
-            await fetch('/api/rides/' + encodeURIComponent(rideId) + '/pay', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ paymentMode: 'UPI' })
-            }).catch(() => {});
-            localStorage.setItem('ppt_paid_' + rideId, '1');
+        if (!rideId) {
+            alert('पहले राइड बुक करें।');
+            return;
         }
-        const modal = document.getElementById('peepipUpiModal');
-        if (modal) modal.style.display = 'none';
-        alert('✅ धन्यवाद! आपका UPI पेमेंट कन्फर्म हो गया है।');
+        try {
+            const response = await fetch('/api/rides/' + encodeURIComponent(rideId) + '/pay', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'x-auth-token': localStorage.getItem('ppt_token') || ''
+                },
+                body: JSON.stringify({ paymentMode: 'UPI' })
+            });
+            const result = await response.json();
+            if (!response.ok || !result.success) {
+                alert('भुगतान अनुरोध नहीं भेजा गया: ' + (result.error || 'दोबारा लॉगिन करें।'));
+                return;
+            }
+            const modal = document.getElementById('peepipUpiModal');
+            if (modal) modal.style.display = 'none';
+            alert('UPI अनुरोध भेजा गया। Owner बैंक में भुगतान जाँचकर पुष्टि करेंगे।');
+        } catch (error) {
+            alert('सर्वर से संपर्क नहीं हो पाया। कृपया दोबारा कोशिश करें।');
+        }
     };
 
     window.addEventListener('load', function() {
@@ -474,12 +479,8 @@
             payBar.id = 'peepipPayBar';
             payBar.style.cssText = 'background:#f8fafc;border:1px solid #cbd5e1;border-radius:12px;padding:10px;margin:10px 0;';
             payBar.innerHTML = `
-                <div style="font-size:12px;font-weight:bold;color:#334155;margin-bottom:6px;">💳 पेमेंट का तरीका चुनें (Payment Option):</div>
-                <div style="display:flex;gap:8px;">
-                    <button type="button" id="payModeCash" onclick="window.setPeepipPayMode('CASH')" style="flex:1;padding:9px;border-radius:8px;border:1px solid #0f172a;background:#0f172a;color:#facc15;font-weight:bold;font-size:13px;cursor:pointer;">💵 Cash (नकद)</button>
-                    <button type="button" id="payModeUpi" onclick="window.setPeepipPayMode('UPI')" style="flex:1;padding:9px;border-radius:8px;border:1px solid #16a34a;background:#fff;color:#0f172a;font-weight:bold;font-size:13px;cursor:pointer;">📱 Online UPI Pay</button>
-                </div>
-                <button type="button" onclick="window.openPeepipPayModal(window.calculatePeepipFare ? window.calculatePeepipFare('bike', window.lastCalculatedKm || 1, 1) : 55, '')" style="width:100%;margin-top:8px;padding:9px;background:#16a34a;color:#fff;border:none;border-radius:8px;font-weight:bold;font-size:13px;cursor:pointer;">📲 अभी UPI से पेमेंट करें (7587464644@ybl)</button>
+                <div style="font-size:13px;font-weight:bold;color:#166534;margin-bottom:6px;">💳 भुगतान: केवल Online UPI</div>
+                <div style="font-size:12px;color:#475569;">राइड बुक होने के बाद किराया देखकर UPI से भुगतान करें। Owner बैंक में भुगतान जाँचकर पुष्टि करेंगे।</div>
             `;
             bookBtn.parentNode.insertBefore(payBar, bookBtn);
         }
