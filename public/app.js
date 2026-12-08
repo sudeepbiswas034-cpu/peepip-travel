@@ -321,11 +321,20 @@ async function openTab(t) {
   else if (t === 'rew') { ti.innerText = '🎁 My Reward (10 Rides = ₹5)'; bo.innerHTML = 'हर <b>10 राइड</b> पूरी होने पर <b>₹5 का रिवॉर्ड अलर्ट</b> मिलेगा'; }
   else { ti.innerText = 'ℹ️ Peepip Travel'; bo.innerHTML = 'इमरजेंसी: <a href="tel:112"><b>112</b></a> | ईमेल: <b>sudeepbiswas034@gmail.com</b>'; }
 }
-try { curUser = JSON.parse(localStorage.getItem('ppt_u') || 'null'); } catch(e) {}
-if (curUser && curUser.phone && authToken) openApp(curUser);
-else {
-  curUser = null;
-  authToken = '';
-  localStorage.removeItem('ppt_u');
+const forceCustomerLogout = new URLSearchParams(window.location.search).has('logout');
+if (forceCustomerLogout) {
   localStorage.removeItem('ppt_token');
+  localStorage.removeItem('ppt_u');
+  authToken = '';
+  curUser = null;
+  window.history.replaceState({}, document.title, '/customer.html');
+} else {
+  try { curUser = JSON.parse(localStorage.getItem('ppt_u') || 'null'); } catch(e) {}
+  if (curUser && curUser.phone && authToken) openApp(curUser);
+  else {
+    curUser = null;
+    authToken = '';
+    localStorage.removeItem('ppt_u');
+    localStorage.removeItem('ppt_token');
+  }
 }
