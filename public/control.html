@@ -14,7 +14,21 @@
     .btn-g{background:#16a34a;color:#fff}.btn-r{background:#dc2626;color:#fff;padding:5px 10px;width:auto;font-size:12px}
     .item{background:#0f172a;padding:11px;border-radius:10px;margin-bottom:8px;border:1px solid #334155;font-size:13px}
     .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.hidden{display:none}
-  </style>
+
+.portal-menu{position:relative;margin:10px 0 14px}
+.portal-menu-btn{width:100%;padding:12px;background:#334155;color:#facc15;border:1px solid #64748b;border-radius:10px;font-size:15px;font-weight:900;text-align:left}
+.portal-menu-list{display:none;background:#1e293b;border:1px solid #475569;border-radius:10px;margin-top:6px;padding:7px;grid-template-columns:1fr 1fr;gap:6px}
+.portal-menu-list.open{display:grid}
+.portal-menu-list button{padding:10px 7px;background:#0f172a;color:#f8fafc;border:1px solid #475569;border-radius:8px;text-align:left;font-size:12px;font-weight:bold}
+.portal-menu-list button:active{background:#475569}
+.portal-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.portal-stat{background:#1e293b;border:1px solid #475569;border-radius:10px;padding:12px}
+.portal-stat small{display:block;color:#cbd5e1;font-size:11px}
+.portal-stat b{display:block;color:#4ade80;font-size:21px;margin-top:5px}
+.portal-panel{background:#1e293b;border:1px solid #facc15;border-radius:12px;padding:14px;margin-bottom:12px}
+.portal-panel h3{margin:0 0 8px;color:#facc15}
+.portal-panel p{font-size:13px;color:#cbd5e1;line-height:1.6}
+</style>
 
 
 <link rel="stylesheet" href="/leaflet.css" />
@@ -36,13 +50,49 @@
   </div>
 
   <div id="dashBox" class="hidden">
+<div id="ownerMenuBar" class="portal-menu hidden">
+  <button class="portal-menu-btn" onclick="togglePortalMenu('ownerMenu')">☰ 👑 Owner मेनू　⋮</button>
+  <div id="ownerMenu" class="portal-menu-list">
+    <button onclick="openPortalPanel('riderSetup')">💳 Rider भुगतान सेटअप</button>
+    <button onclick="openPortalPanel('withdrawRequests')">📥 निकासी अनुरोध</button>
+    <button onclick="openPortalPanel('paymentHistory')">📜 भुगतान इतिहास</button>
+    <button onclick="openPortalPanel('commission')">📊 कमीशन सेटिंग</button>
+    <button onclick="openPortalPanel('upiSettings')">🏦 UPI / भुगतान सेटिंग</button>
+    <button onclick="openPortalPanel('admins')">🛡️ Admin प्रबंधन</button>
+    <button onclick="openPortalPanel('customers')">👥 ग्राहक प्रबंधन</button>
+    <button onclick="openPortalPanel('riders')">🏍️ Rider प्रबंधन</button>
+    <button onclick="openPortalPanel('reports')">📈 रिपोर्ट</button>
+    <button onclick="openPortalPanel('security')">🔐 सुरक्षा सेटिंग</button>
+  </div>
+</div>
+<div id="riderMenuBar" class="portal-menu hidden">
+  <button class="portal-menu-btn" onclick="togglePortalMenu('riderMenu')">☰ 🏍️ Rider मेनू　⋮</button>
+  <div id="riderMenu" class="portal-menu-list">
+    <button onclick="openPortalPanel('myUpi')">🏦 मेरी UPI सेटिंग</button>
+    <button onclick="openPortalPanel('myWithdraw')">📤 भुगतान निकासी अनुरोध</button>
+    <button onclick="openPortalPanel('myHistory')">📜 मेरा भुगतान इतिहास</button>
+    <button onclick="openPortalPanel('myRides')">🚖 मेरी राइड्स</button>
+  </div>
+</div>
+<div id="portalPanel" class="portal-panel hidden">
+  <h3 id="portalPanelTitle">पोर्टल</h3>
+  <p id="portalPanelText"></p>
+  <div id="portalPanelContent"></div>
+  <button class="btn" type="button" onclick="closePortalPanel()">वापस डैशबोर्ड पर जाएँ</button>
+</div>
+<div id="ownerStats" class="portal-stats hidden">
+  <div class="portal-stat"><small>कुल यूज़र लॉगिन</small><b id="statLogins">लोड होगा</b></div>
+  <div class="portal-stat"><small>रजिस्टर्ड ग्राहक</small><b id="statCustomers">लोड होगा</b></div>
+  <div class="portal-stat"><small>कुल प्राप्त भुगतान</small><b id="statPayments">लोड होगा</b></div>
+  <div class="portal-stat"><small>पूरी हुई राइड</small><b id="statCompleted">लोड होगा</b></div>
+</div>
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
       <span id="wTag" style="font-weight:bold;color:#facc15"></span>
       <button onclick="sessionStorage.clear();location.reload()" style="background:#475569;color:#fff;border:none;padding:6px 12px;border-radius:8px;font-size:12px">लॉगआउट</button>
     </div>
 
-    
-    
+
+
     <div id="riderRouteCard" class="card hidden" style="border:1px solid #38bdf8;">
       <h3 style="margin-top:0;color:#38bdf8;">🧭 My Route (घर वापसी की सवारी)</h3>
       <small style="color:#cbd5e1;">अपनी घर वापसी का शहर/इलाका डालें ताकि उस रूट की राइड्स सबसे ऊपर दिखें:</small>
@@ -113,9 +163,259 @@
     const d = await r.json(); if (!d.success) return alert('❌ ' + d.error);
     tok = d.token; myR = d.role; sessionStorage.setItem('ppt_t', tok); sessionStorage.setItem('ppt_r', myR); openDash();
   }
-  function openDash() {
+  function togglePortalMenu(id) {
+  const el = document.getElementById(id);
+  if (el) el.classList.toggle('open');
+}
+
+function closePortalPanel() {
+  document.getElementById('portalPanel').classList.add('hidden');
+  document.getElementById('ridesBox').parentElement.classList.remove('hidden');
+}
+
+async function portalApi(url, method = 'GET', body = null) {
+  const options = {
+    method,
+    headers: {'x-auth-token': tok}
+  };
+  if (body !== null) {
+    options.headers['Content-Type'] = 'application/json';
+    options.body = JSON.stringify(body);
+  }
+  const response = await fetch(url, options);
+  let data = {};
+  try { data = await response.json(); } catch (_) {}
+  if (!response.ok || data.success === false) {
+    throw new Error(data.error || 'अनुरोध पूरा नहीं हुआ।');
+  }
+  return data;
+}
+
+function portalEsc(value) {
+  return String(value ?? '').replace(/[&<>"']/g, ch => ({
+    '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'
+  }[ch]));
+}
+
+function portalMoney(value) {
+  return '₹' + (Number(value) || 0).toLocaleString('en-IN', {
+    minimumFractionDigits: 2, maximumFractionDigits: 2
+  });
+}
+
+function portalDate(value) {
+  if (!value) return '—';
+  const d = new Date(value);
+  return Number.isNaN(d.getTime()) ? portalEsc(value) : d.toLocaleString('hi-IN');
+}
+
+function portalStatus(value) {
+  const labels = {
+    PENDING:'लंबित',
+    PAID:'भुगतान पूरा',
+    PARTIAL:'आंशिक भुगतान',
+    REJECTED:'अस्वीकृत'
+  };
+  return labels[value] || portalEsc(value || '—');
+}
+
+function portalTable(headers, rows) {
+  return `<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:13px">
+    <thead><tr>${headers.map(x => `<th style="padding:9px;border-bottom:1px solid #64748b;text-align:left">${portalEsc(x)}</th>`).join('')}</tr></thead>
+    <tbody>${rows.length ? rows.join('') : `<tr><td colspan="${headers.length}" style="padding:12px;text-align:center">अभी कोई रिकॉर्ड उपलब्ध नहीं है।</td></tr>`}</tbody>
+  </table></div>`;
+}
+
+async function openPortalPanel(key) {
+  const info = {
+    riderSetup:['Rider भुगतान सेटअप','Rider की UPI जानकारी और उपलब्ध भुगतान बकाया।'],
+    withdrawRequests:['Rider निकासी अनुरोध','वास्तविक भुगतान करने के बाद ही Transaction Reference डालकर पुष्टि करें।'],
+    paymentHistory:['भुगतान इतिहास','यहाँ Rider Settlement और निकासी अनुरोध का रिकॉर्ड दिखेगा।'],
+    commission:['कमीशन सेटिंग','निश्चित बँटवारा: Owner 30%, Rider 70%, Admin 0%.'],
+    upiSettings:['UPI / भुगतान सेटिंग','ग्राहक का भुगतान पहले Owner की UPI ID पर होगा। भुगतान सत्यापन Owner करेगा।'],
+    admins:['Admin प्रबंधन','Admin बनाने और हटाने की सुविधा Owner प्रबंधन सेक्शन में उपलब्ध है।'],
+    customers:['ग्राहक प्रबंधन','ग्राहक प्रबंधन।'],
+    riders:['Rider प्रबंधन','Rider बनाने और हटाने की सुविधा Owner प्रबंधन सेक्शन में उपलब्ध है।'],
+    reports:['रिपोर्ट','राइड और भुगतान रिपोर्ट।'],
+    security:['सुरक्षा सेटिंग','Owner के लिए सुरक्षा नियंत्रण।'],
+    myUpi:['मेरी UPI सेटिंग','अपनी सही UPI ID सेव करें।'],
+    myWithdraw:['भुगतान निकासी अनुरोध','उपलब्ध बकाया राशि में से निकासी का अनुरोध भेजें।'],
+    myHistory:['मेरा भुगतान इतिहास','केवल आपके अपने Settlement और निकासी अनुरोध।'],
+    myRides:['मेरी राइड्स','आपकी उपलब्ध और सक्रिय राइड्स नीचे दिखाई देंगी।']
+  };
+
+  const item = info[key] || ['पोर्टल',''];
+  document.getElementById('portalPanelTitle').innerText = item[0];
+  document.getElementById('portalPanelText').innerText = item[1];
+  const panel = document.getElementById('portalPanelContent');
+  panel.dataset.currentKey = key;
+  panel.innerHTML = '<p>लोड हो रहा है...</p>';
+  document.getElementById('portalPanel').classList.remove('hidden');
+  document.getElementById('ownerMenu').classList.remove('open');
+  document.getElementById('riderMenu').classList.remove('open');
+  document.getElementById('ridesBox').parentElement.classList.add('hidden');
+
+  if (['commission','upiSettings','admins','riders','security'].includes(key)) {
+    document.getElementById('ownerSec').classList.remove('hidden');
+    document.getElementById('ownerSec').scrollIntoView({behavior:'smooth'});
+  }
+
+  try {
+    if (myR === 'owner' && ['riderSetup','withdrawRequests','paymentHistory'].includes(key)) {
+      const data = await portalApi('/api/owner/payment-data');
+      if (key === 'riderSetup') {
+        const rows = (data.riders || []).map(r => `<tr>
+          <td style="padding:9px;border-bottom:1px solid #475569">${portalEsc(r.name)}<br><small>${portalEsc(r.gmail)}</small></td>
+          <td style="padding:9px;border-bottom:1px solid #475569">${portalEsc(r.phone)}<br>${portalEsc(r.vehicleNo)}</td>
+          <td style="padding:9px;border-bottom:1px solid #475569">${portalEsc(r.upiId || 'UPI सेट नहीं')}</td>
+          <td style="padding:9px;border-bottom:1px solid #475569">${portalMoney(r.outstandingAmount)}</td>
+        </tr>`);
+        panel.innerHTML = portalTable(['Rider','संपर्क / वाहन','UPI ID','बकाया'], rows);
+      }
+
+      if (key === 'withdrawRequests') {
+        const requests = data.withdrawalRequests || [];
+        const rows = requests.map(r => `<tr>
+          <td style="padding:9px;border-bottom:1px solid #475569">${portalEsc(r.riderName)}<br><small>${portalEsc(r.upiId)}</small></td>
+          <td style="padding:9px;border-bottom:1px solid #475569">${portalMoney(r.amount)}</td>
+          <td style="padding:9px;border-bottom:1px solid #475569">${portalStatus(r.status)}<br><small>${portalDate(r.createdAt)}</small></td>
+          <td style="padding:9px;border-bottom:1px solid #475569">${r.status === 'PENDING'
+            ? `<input data-ref-for="${portalEsc(r.id)}" placeholder="वास्तविक Transaction Reference" style="width:180px;max-width:100%;padding:8px;margin-bottom:6px">
+               <button type="button" data-action="mark-paid" data-id="${portalEsc(r.id)}" style="padding:8px">भुगतान पुष्टि</button>`
+            : portalEsc(r.transactionReference || '—')}</td>
+        </tr>`);
+        panel.innerHTML = '<p><b>ध्यान दें:</b> पहले Rider को UPI/बैंक से वास्तविक भुगतान करें। उसके बाद ही Reference डालें।</p>' +
+          portalTable(['Rider / UPI','राशि','स्थिति','भुगतान Reference'], rows);
+      }
+
+      if (key === 'paymentHistory') {
+        const settlements = data.settlements || [];
+        const withdrawals = data.withdrawalRequests || [];
+        const settlementRows = settlements.map(x => `<tr>
+          <td style="padding:8px;border-bottom:1px solid #475569">Settlement<br><small>${portalEsc(x.rideId || x.id)}</small></td>
+          <td style="padding:8px;border-bottom:1px solid #475569">${portalEsc(x.riderName || x.riderId)}</td>
+          <td style="padding:8px;border-bottom:1px solid #475569">${portalMoney(x.driverAmount)}</td>
+          <td style="padding:8px;border-bottom:1px solid #475569">${portalMoney(x.paidAmount)} / शेष ${portalMoney(x.remainingAmount === undefined ? Math.max(0,(Number(x.driverAmount)||0)-(Number(x.paidAmount)||0)) : x.remainingAmount)}</td>
+          <td style="padding:8px;border-bottom:1px solid #475569">${portalStatus(x.status)}<br><small>${portalEsc(x.payoutReference || x.transactionReference || '—')}</small></td>
+        </tr>`);
+        const withdrawalRows = withdrawals.map(x => `<tr>
+          <td style="padding:8px;border-bottom:1px solid #475569">निकासी अनुरोध</td>
+          <td style="padding:8px;border-bottom:1px solid #475569">${portalEsc(x.riderName || x.riderId)}</td>
+          <td style="padding:8px;border-bottom:1px solid #475569">${portalMoney(x.amount)}</td>
+          <td style="padding:8px;border-bottom:1px solid #475569">${portalDate(x.paidAt || x.createdAt)}</td>
+          <td style="padding:8px;border-bottom:1px solid #475569">${portalStatus(x.status)}<br><small>${portalEsc(x.transactionReference || '—')}</small></td>
+        </tr>`);
+        panel.innerHTML = '<h4>Rider Settlement</h4>' +
+          portalTable(['प्रकार / Ride','Rider','कुल Rider हिस्सा','भुगतान / शेष','स्थिति / Reference'], settlementRows) +
+          '<h4>निकासी अनुरोध</h4>' +
+          portalTable(['प्रकार','Rider','राशि','तारीख','स्थिति / Reference'], withdrawalRows) +
+          '<p><small>यहाँ ग्राहक से प्राप्त भुगतान का अलग इतिहास शामिल नहीं है।</small></p>';
+      }
+    } else if (myR === 'rider' && ['myUpi','myWithdraw','myHistory'].includes(key)) {
+      const data = await portalApi('/api/rider/payment-data');
+
+      if (key === 'myUpi') {
+        panel.innerHTML = `<form id="riderUpiForm">
+          <label>आपकी UPI ID</label>
+          <input id="riderUpiInput" value="${portalEsc(data.upiId)}" placeholder="example@upi" required style="display:block;width:100%;padding:11px;margin:8px 0">
+          <button type="submit" style="padding:10px 16px">UPI ID सेव करें</button>
+        </form>`;
+      }
+
+      if (key === 'myWithdraw') {
+        panel.innerHTML = `<p>उपलब्ध निकासी राशि: <b>${portalMoney(data.outstandingAmount)}</b></p>
+          <p>UPI ID: <b>${portalEsc(data.upiId || 'पहले UPI सेट करें')}</b></p>
+          <form id="riderWithdrawForm">
+            <label>निकासी राशि (₹)</label>
+            <input id="riderWithdrawAmount" type="number" min="1" max="${Math.max(0,Number(data.outstandingAmount)||0)}" step="0.01" required style="display:block;width:100%;padding:11px;margin:8px 0">
+            <button type="submit" style="padding:10px 16px">निकासी अनुरोध भेजें</button>
+          </form>
+          <p><small>अनुरोध Owner को जाएगा। भुगतान होने के बाद Owner Reference दर्ज करेगा।</small></p>`;
+      }
+
+      if (key === 'myHistory') {
+        const settlementRows = (data.settlements || []).map(x => `<tr>
+          <td style="padding:8px;border-bottom:1px solid #475569">${portalEsc(x.rideId || x.id)}</td>
+          <td style="padding:8px;border-bottom:1px solid #475569">${portalMoney(x.driverAmount)}</td>
+          <td style="padding:8px;border-bottom:1px solid #475569">${portalMoney(x.paidAmount)} / शेष ${portalMoney(x.remainingAmount === undefined ? Math.max(0,(Number(x.driverAmount)||0)-(Number(x.paidAmount)||0)) : x.remainingAmount)}</td>
+          <td style="padding:8px;border-bottom:1px solid #475569">${portalStatus(x.status)}</td>
+        </tr>`);
+        const requestRows = (data.withdrawalRequests || []).map(x => `<tr>
+          <td style="padding:8px;border-bottom:1px solid #475569">${portalMoney(x.amount)}</td>
+          <td style="padding:8px;border-bottom:1px solid #475569">${portalDate(x.createdAt)}</td>
+          <td style="padding:8px;border-bottom:1px solid #475569">${portalStatus(x.status)}</td>
+          <td style="padding:8px;border-bottom:1px solid #475569">${portalEsc(x.transactionReference || '—')}</td>
+        </tr>`);
+        panel.innerHTML = '<h4>मेरी Settlement</h4>' +
+          portalTable(['Ride','Rider हिस्सा','भुगतान / शेष','स्थिति'], settlementRows) +
+          '<h4>मेरे निकासी अनुरोध</h4>' +
+          portalTable(['राशि','तारीख','स्थिति','Reference'], requestRows);
+      }
+    } else if (key === 'myRides') {
+      panel.innerHTML = '<p>आपकी राइड्स नीचे डैशबोर्ड में दिखाई देंगी।</p>';
+    }
+  } catch (error) {
+    panel.innerHTML = `<p style="color:#fca5a5">डेटा लोड नहीं हुआ: ${portalEsc(error.message)}</p>
+      <button type="button" data-action="reload-panel" style="padding:8px">दोबारा कोशिश करें</button>`;
+  }
+
+  if (!panel.dataset.bound) {
+    panel.dataset.bound = '1';
+    panel.addEventListener('click', async event => {
+      const button = event.target.closest('[data-action]');
+      if (!button) return;
+      if (button.dataset.action === 'reload-panel') {
+        openPortalPanel(panel.dataset.currentKey);
+        return;
+      }
+      if (button.dataset.action === 'mark-paid') {
+        const id = button.dataset.id;
+        const input = panel.querySelector(`[data-ref-for="${CSS.escape(id)}"]`);
+        const reference = input ? input.value.trim() : '';
+        if (!reference) return alert('वास्तविक UPI/बैंक Transaction Reference डालें।');
+        if (!confirm('क्या Rider को वास्तविक भुगतान कर दिया गया है? केवल भुगतान के बाद पुष्टि करें।')) return;
+        button.disabled = true;
+        try {
+          const result = await portalApi('/api/owner/withdrawal-requests/' + encodeURIComponent(id) + '/mark-paid', 'POST', {reference});
+          alert(result.message || 'भुगतान दर्ज हो गया।');
+          openPortalPanel('withdrawRequests');
+          loadAll();
+        } catch (error) {
+          alert(error.message);
+          button.disabled = false;
+        }
+      }
+    });
+
+    panel.addEventListener('submit', async event => {
+      if (event.target.id === 'riderUpiForm') {
+        event.preventDefault();
+        const upiId = document.getElementById('riderUpiInput').value.trim();
+        try {
+          const result = await portalApi('/api/rider/payment-profile', 'POST', {upiId});
+          alert(result.message || 'UPI ID सेव हो गई।');
+          openPortalPanel('myUpi');
+        } catch (error) { alert(error.message); }
+      }
+      if (event.target.id === 'riderWithdrawForm') {
+        event.preventDefault();
+        const amount = Number(document.getElementById('riderWithdrawAmount').value);
+        try {
+          const result = await portalApi('/api/rider/withdrawal-requests', 'POST', {amount});
+          alert(result.message || 'निकासी अनुरोध भेज दिया गया।');
+          openPortalPanel('myWithdraw');
+        } catch (error) { alert(error.message); }
+      }
+    });
+  }
+}
+
+function openDash() {
     document.getElementById('loginBox').classList.add('hidden'); document.getElementById('dashBox').classList.remove('hidden');
     document.getElementById('wTag').innerText = myR === 'owner' ? '👑 Sudeep Biswas (sudeepbiswas034@gmail.com) ✅' : 'लॉगिन: ' + myR.toUpperCase() + ' ✅';
+    document.getElementById('ownerMenuBar').classList.toggle('hidden', myR !== 'owner');
+    document.getElementById('riderMenuBar').classList.toggle('hidden', myR !== 'rider');
+    document.getElementById('ownerStats').classList.toggle('hidden', myR !== 'owner');
     if (myR === 'rider') { document.getElementById('riderWalletCard').classList.remove('hidden'); document.getElementById('riderRouteCard').classList.remove('hidden'); document.getElementById('myHomeRoute').value = localStorage.getItem('rider_home_route') || ''; }
     if (myR === 'owner') document.getElementById('ownerSec').classList.remove('hidden');
     if (myR === 'owner' || myR === 'admin') document.getElementById('mgrSec').classList.remove('hidden');
@@ -169,7 +469,7 @@
     const r = await fetch('/api/ai/command', { method:'POST', headers:{'Content-Type':'application/json','x-auth-token':tok}, body:JSON.stringify({command:document.getElementById('aiCmd').value}) });
     const d = await r.json(); document.getElementById('aiRep').innerText = d.reply;
   }
-  
+
   async function withdrawNow() {
     const amount = document.getElementById('wdAmt').value;
     const upiId = document.getElementById('wdUpi').value.trim();
@@ -181,7 +481,7 @@
     loadAll();
   }
 
-  
+
   let activeRiderRideId = null;
   if (navigator.geolocation) {
     navigator.geolocation.watchPosition(p => {

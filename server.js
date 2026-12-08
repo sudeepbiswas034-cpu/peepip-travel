@@ -60,6 +60,38 @@ if (!fs.existsSync(DB_PATH)) {
 const getDB = () => JSON.parse(fs.readFileSync(DB_PATH, 'utf8'));
 const saveDB = (d) => fs.writeFileSync(DB_PATH, JSON.stringify(d, null, 2));
 
+// सुरक्षित डेटाबेस माइग्रेशन: मौजूदा रिकॉर्ड सुरक्षित रखें
+{
+  const db = getDB();
+  let changed = false;
+  for (const key of ['admins', 'riders', 'customers', 'rides', 'sosAlerts', 'securityLogs']) {
+    if (!Array.isArray(db[key])) { db[key] = []; changed = true; }
+  }
+  if (!db.wallets || typeof db.wallets !== 'object') {
+    db.wallets = { riders: {} }; changed = true;
+  }
+  if (!db.wallets.riders || typeof db.wallets.riders !== 'object') {
+    db.wallets.riders = {}; changed = true;
+  }
+  if (!db.commissions || typeof db.commissions !== 'object') {
+    db.commissions = { ownerPct: 30, riderPct: 70, payoutMode: 'MANUAL_OWNER' };
+    changed = true;
+  } else if (db.commissions.ownerPct !== 30 || db.commissions.riderPct !== 70) {
+    db.commissions.ownerPct = 30;
+    db.commissions.riderPct = 70;
+    changed = true;
+  }
+  if (!db.upiConfig || typeof db.upiConfig !== 'object') {
+    db.upiConfig = { ownerUpi: '7587464644@okbizaxis' };
+    changed = true;
+  } else if (!db.upiConfig.ownerUpi) {
+    db.upiConfig.ownerUpi = '7587464644@okbizaxis';
+    changed = true;
+  }
+  if (changed) saveDB(db);
+}
+
+
 const loginAttempts = {};
 function checkRateLimit(ip) {
   const now = Date.now();
@@ -258,6 +290,203 @@ app.get('/api/owner/staff', requireAuth(['owner']), (req, res) => {
   const db = getDB();
   res.json({ admins: db.admins.map(a => ({ id: a.id, name: a.name, username: a.username })), riders: db.riders.map(r => ({ id: r.id, name: r.name, gmail: r.gmail, vehicleNo: r.vehicleNo })) });
 });
+
+// ===== RIDER UPI, WITHDRAWAL REQUESTS AND PAYMENT HISTORY =====
+function riderOutstanding(db, riderId) {
+  return (db.settlements || [])
+    .filter(x => x.riderId === riderId)
+    .reduce((sum, x) => {
+      const total = Number(x.driverAmount) || 0;
+      const paid = Number(x.paidAmount) || 0;
+      const remaining = x.remainingAmount === undefined
+        ? Math.max(0, total - paid)
+        : Math.max(0, Number(x.remainingAmount) || 0);
+      return sum + remaining;
+    }, 0);
+}
+
+app.post('/api/rider/payment-profile', requireAuth(['rider']), (req, res) => {
+  const upiId = cleanStr(req.body.upiId).toLowerCase();
+  if (!/^[a-z0-9._-]{2,}@[a-z0-9.-]{2,}$/i.test(upiId)) {
+    return res.status(400).json({ success: false, error: 'सही UPI ID डालें।' });
+  }
+
+  const db = getDB();
+  const user = req.auth.user;
+  const rider = (db.riders || []).find(r => r.id === user.id);
+  if (!rider) return res.status(404).json({ success: false, error: 'Rider खाता नहीं मिला।' });
+
+  rider.upiId = upiId;
+  rider.upiUpdatedAt = new Date().toISOString();
+  saveDB(db);
+  res.json({ success: true, message: 'आपकी UPI ID सुरक्षित हो गई।', upiId });
+});
+
+app.get('/api/rider/payment-data', requireAuth(['rider']), (req, res) => {
+  const db = getDB();
+  const user = req.auth.user;
+  const rider = (db.riders || []).find(r => r.id === user.id);
+  if (!rider) return res.status(404).json({ success: false, error: 'Rider खाता नहीं मिला।' });
+
+  const settlements = (db.settlements || []).filter(x => x.riderId === rider.id);
+  const requests = (db.withdrawalRequests || []).filter(x => x.riderId === rider.id);
+  const pendingRequests = requests
+    .filter(x => x.status === 'PENDING')
+    .reduce((sum, x) => sum + (Number(x.amount) || 0), 0);
+
+  res.json({
+    success: true,
+    upiId: rider.upiId || '',
+    outstandingAmount: Math.max(0, riderOutstanding(db, rider.id) - pendingRequests),
+    settlements,
+    withdrawalRequests: requests
+  });
+});
+
+app.post('/api/rider/withdrawal-requests', requireAuth(['rider']), (req, res) => {
+  const amount = Number(req.body.amount);
+  if (!Number.isFinite(amount) || amount <= 0 || amount > 1000000) {
+    return res.status(400).json({ success: false, error: 'निकासी की सही राशि डालें।' });
+  }
+
+  const db = getDB();
+  const user = req.auth.user;
+  const rider = (db.riders || []).find(r => r.id === user.id);
+  if (!rider) return res.status(404).json({ success: false, error: 'Rider खाता नहीं मिला।' });
+  if (!rider.upiId) return res.status(400).json({ success: false, error: 'पहले अपनी UPI ID सेव करें।' });
+
+  if (!Array.isArray(db.withdrawalRequests)) db.withdrawalRequests = [];
+  const pendingRequests = db.withdrawalRequests
+    .filter(x => x.riderId === rider.id && x.status === 'PENDING')
+    .reduce((sum, x) => sum + (Number(x.amount) || 0), 0);
+  const available = Math.max(0, riderOutstanding(db, rider.id) - pendingRequests);
+
+  if (amount > available) {
+    return res.status(400).json({
+      success: false,
+      error: 'निकासी राशि उपलब्ध बकाया राशि से अधिक है।',
+      availableAmount: available
+    });
+  }
+
+  const request = {
+    id: 'WD-' + Date.now() + '-' + Math.floor(Math.random() * 10000),
+    riderId: rider.id,
+    riderName: rider.name,
+    riderGmail: rider.gmail,
+    upiId: rider.upiId,
+    amount: Math.round(amount * 100) / 100,
+    status: 'PENDING',
+    createdAt: new Date().toISOString()
+  };
+
+  db.withdrawalRequests.unshift(request);
+  saveDB(db);
+  res.json({ success: true, message: 'निकासी अनुरोध Owner को भेज दिया गया।', request });
+});
+
+app.get('/api/owner/payment-data', requireAuth(['owner']), (req, res) => {
+  const db = getDB();
+  if (!Array.isArray(db.withdrawalRequests)) db.withdrawalRequests = [];
+
+  const riders = (db.riders || []).map(r => ({
+    id: r.id,
+    name: r.name,
+    gmail: r.gmail,
+    phone: r.phone,
+    vehicleNo: r.vehicleNo,
+    upiId: r.upiId || '',
+    outstandingAmount: riderOutstanding(db, r.id)
+  }));
+
+  res.json({
+    success: true,
+    riders,
+    withdrawalRequests: db.withdrawalRequests,
+    settlements: db.settlements || [],
+    ownerUpi: db.upiConfig?.ownerUpi || ''
+  });
+});
+
+app.post('/api/owner/withdrawal-requests/:id/mark-paid', requireAuth(['owner']), (req, res) => {
+  const reference = cleanStr(req.body.reference);
+  if (!reference) {
+    return res.status(400).json({ success: false, error: 'वास्तविक UPI/बैंक Transaction Reference डालें।' });
+  }
+
+  const db = getDB();
+  const request = (db.withdrawalRequests || []).find(x => x.id === req.params.id);
+  if (!request) return res.status(404).json({ success: false, error: 'निकासी अनुरोध नहीं मिला।' });
+  if (request.status !== 'PENDING') {
+    return res.status(409).json({ success: false, error: 'यह अनुरोध पहले ही निपटाया जा चुका है।' });
+  }
+
+  let remaining = Number(request.amount) || 0;
+  if (remaining <= 0) {
+    return res.status(400).json({ success: false, error: 'निकासी राशि सही नहीं है।' });
+  }
+
+  const linked = (db.settlements || [])
+    .filter(x => x.riderId === request.riderId)
+    .sort((a, b) => String(a.createdAt || '').localeCompare(String(b.createdAt || '')));
+
+  // पहले केवल योजना बनाएँ; पर्याप्त बकाया मिलने से पहले DB न बदलें।
+  const allocations = [];
+  for (const item of linked) {
+    if (remaining <= 0.009) break;
+
+    const total = Number(item.driverAmount) || 0;
+    const paid = Number(item.paidAmount) || 0;
+    const due = item.remainingAmount === undefined
+      ? Math.max(0, total - paid)
+      : Math.max(0, Number(item.remainingAmount) || 0);
+
+    if (due <= 0) continue;
+
+    const pay = Math.min(due, remaining);
+    allocations.push({
+      item,
+      settlementId: item.id,
+      amount: Math.round(pay * 100) / 100,
+      newPaid: Math.round((paid + pay) * 100) / 100,
+      newRemaining: Math.round(Math.max(0, due - pay) * 100) / 100
+    });
+    remaining = Math.round((remaining - pay) * 100) / 100;
+  }
+
+  if (remaining > 0.009) {
+    return res.status(409).json({
+      success: false,
+      error: 'इस Rider की उपलब्ध Settlement राशि अनुरोध से कम है। भुगतान दर्ज नहीं किया गया।'
+    });
+  }
+
+  // अब पूरी रकम उपलब्ध है, तभी बदलाव करें।
+  const paidAt = new Date().toISOString();
+  const publicAllocations = allocations.map(a => ({
+    settlementId: a.settlementId,
+    amount: a.amount
+  }));
+
+  for (const a of allocations) {
+    a.item.paidAmount = a.newPaid;
+    a.item.remainingAmount = a.newRemaining;
+    a.item.status = a.newRemaining <= 0.009 ? 'PAID' : 'PARTIAL';
+    a.item.payoutReference = reference;
+    a.item.paidAt = paidAt;
+  }
+
+  request.status = 'PAID';
+  request.transactionReference = reference;
+  request.paidAt = paidAt;
+  request.paidBy = req.auth.user.name || 'Owner';
+  request.allocations = publicAllocations;
+
+  saveDB(db);
+  res.json({ success: true, message: 'Rider का भुगतान दर्ज हो गया।', request });
+});
+// ===== END RIDER PAYMENT APIs =====
+
 app.post('/api/rides', requireAuth(['customer']), (req, res) => {
   const { pickup, drop, cabType, lat, lng } = req.body;
   const customerName = req.auth.user.name, phone = req.auth.user.phone;
@@ -334,8 +563,27 @@ app.post('/api/owner/settlements/:id/mark-paid', requireAuth(['owner']), (req, r
   const db = getDB();
   const item = (db.settlements || []).find(x => x.id === req.params.id);
   if (!item) return res.status(404).json({ error: 'Settlement नहीं मिला।' });
-  if (item.status === 'PAID') return res.status(409).json({ error: 'यह भुगतान पहले दर्ज हो चुका है।' });
+  if (item.status === 'PAID' || Number(item.remainingAmount) === 0 && Number(item.paidAmount) > 0) {
+    return res.status(409).json({ error: 'यह भुगतान पहले दर्ज हो चुका है।' });
+  }
   if (item.status !== 'PENDING') return res.status(400).json({ error: 'Settlement की स्थिति सही नहीं है।' });
+
+  const pendingRequest = (db.withdrawalRequests || []).some(
+    x => x.riderId === item.riderId && x.status === 'PENDING'
+  );
+  if (pendingRequest) {
+    return res.status(409).json({ error: 'इस Rider का निकासी अनुरोध लंबित है। पहले उसे निपटाएँ।' });
+  }
+
+  const total = Number(item.driverAmount) || 0;
+  const alreadyPaid = Number(item.paidAmount) || 0;
+  const due = item.remainingAmount === undefined
+    ? Math.max(0, total - alreadyPaid)
+    : Math.max(0, Number(item.remainingAmount) || 0);
+  if (due <= 0) return res.status(409).json({ error: 'कोई बकाया भुगतान शेष नहीं है।' });
+
+  item.paidAmount = alreadyPaid + due;
+  item.remainingAmount = 0;
   item.status = 'PAID';
   item.transactionReference = reference;
   item.paidAt = new Date().toISOString();
