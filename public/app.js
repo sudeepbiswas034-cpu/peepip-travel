@@ -161,6 +161,20 @@ async function detectIpAndGps(force) {
   if (navigator.geolocation) navigator.geolocation.getCurrentPosition(p => resolveAddress(p.coords.latitude, p.coords.longitude, 'Exact GPS'), () => resolveAddress(lat, lng, 'CG Live'), { enableHighAccuracy: true });
   else resolveAddress(lat, lng, 'CG Live');
 }
+function logoutCustomer() {
+  if (!confirm('क्या आप Customer अकाउंट से Logout करना चाहते हैं?')) return;
+  authToken = '';
+  curUser = null;
+  localStorage.removeItem('ppt_token');
+  localStorage.removeItem('ppt_u');
+  document.getElementById('appBox').style.display = 'none';
+  document.getElementById('gateBox').style.display = 'block';
+  document.getElementById('hamBtn').style.display = 'none';
+  document.getElementById('dotM').style.display = 'none';
+  showTab('login');
+  alert('आप Logout हो गए हैं। दोबारा Login करें।');
+}
+
 function openApp(u) {
   curUser = u; document.getElementById('gateBox').style.display = 'none'; document.getElementById('appBox').style.display = 'block';
   document.getElementById('hamBtn').style.display = 'inline'; document.getElementById('dUser').innerText = '👤 ' + u.name + ' (' + u.phone + ')';
