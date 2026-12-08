@@ -28,6 +28,82 @@
 .portal-panel{background:#1e293b;border:1px solid #facc15;border-radius:12px;padding:14px;margin-bottom:12px}
 .portal-panel h3{margin:0 0 8px;color:#facc15}
 .portal-panel p{font-size:13px;color:#cbd5e1;line-height:1.6}
+
+#ownerRiderMapCanvas{min-height:260px;background:#1e293b}
+
+/* ===== PPIP TRAVEL OWNER MODERN DASHBOARD ===== */
+.box{max-width:1500px!important;width:100%;padding:0 16px!important}
+body{background:#07142f}
+header{min-height:70px;padding:14px 22px;box-shadow:0 3px 18px #0008}
+.card,.portal-panel{box-shadow:0 8px 24px #02081766}
+.portal-stat{min-height:112px;border-radius:15px;padding:17px;background:linear-gradient(135deg,#123c91,#0754df);border:1px solid #438cff}
+.portal-stat:nth-child(2){background:linear-gradient(135deg,#087b3d,#08a34b);border-color:#42e58a}
+.portal-stat:nth-child(3){background:linear-gradient(135deg,#5420a7,#792ce0);border-color:#b78aff}
+.portal-stat:nth-child(4){background:linear-gradient(135deg,#a94c05,#f07808);border-color:#ffb45c}
+.portal-stat small{color:#fff;font-size:13px;font-weight:700}
+.portal-stat b{color:#fff;font-size:27px}
+.portal-stats{gap:12px;margin:0 0 14px}
+.portal-menu{background:#0b1d42;border:1px solid #29466f;border-radius:15px;padding:12px}
+.portal-menu-btn{background:linear-gradient(100deg,#facc15,#f59e0b);color:#101a31;border:0;font-size:16px}
+.portal-menu-list{grid-template-columns:1fr;background:#0b1d42;border:0}
+.portal-menu-list button{padding:12px;background:#10264f;border-color:#29466f;font-size:13px}
+.portal-menu-list button:hover{background:#234477}
+#ownerGpsCard{background:linear-gradient(145deg,#10254c,#0b1935);border:1px solid #4b83bd!important;border-radius:17px;padding:16px}
+#ownerGpsCard h3{font-size:21px;color:#fff!important}
+#ownerRiderMapCanvas{height:390px!important;min-height:300px;border:1px solid #49678e}
+#ridesBox{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:10px}
+#ridesBox .item{padding:15px;border-radius:13px;border:1px solid #35547d;background:linear-gradient(145deg,#10264e,#0b1935);line-height:1.7}
+#dashBox.owner-dashboard{display:grid;grid-template-columns:235px minmax(0,1fr);gap:14px;align-items:start}
+#dashBox.owner-dashboard>#ownerMenuBar{grid-column:1;grid-row:1 / span 8;position:sticky;top:10px;margin:0}
+#dashBox.owner-dashboard>#ownerStats,
+#dashBox.owner-dashboard>#ownerGpsCard,
+#dashBox.owner-dashboard>#portalPanel,
+#dashBox.owner-dashboard>#ownerSec,
+#dashBox.owner-dashboard>#mgrSec,
+#dashBox.owner-dashboard>#riderRouteCard,
+#dashBox.owner-dashboard>#riderWalletCard{grid-column:2}
+#dashBox.owner-dashboard>#ownerStats{grid-row:1}
+#dashBox.owner-dashboard>#ownerGpsCard{grid-row:2}
+#dashBox.owner-dashboard>#portalPanel{grid-row:3}
+#dashBox.owner-dashboard>#ownerSec{grid-row:5}
+#dashBox.owner-dashboard>#mgrSec{grid-row:6}
+#dashBox.owner-dashboard>#ownerMenuBar:before{content:"🚕 PPIP TRAVEL";display:block;color:#facc15;font-size:21px;font-weight:900;text-align:center;padding:12px 3px 18px;border-bottom:1px solid #29466f;margin-bottom:12px}
+#dashBox.owner-dashboard>#ownerMenuBar:after{content:"Owner Dashboard";display:block;color:#dbeafe;text-align:center;font-weight:700;padding:8px}
+#dashBox.owner-dashboard>#ownerMenuBar .portal-menu-list{display:grid!important}
+#dashBox.owner-dashboard>#ownerMenuBar .portal-menu-btn{display:none}
+#dashBox.owner-dashboard>#ownerSec>.card,
+#dashBox.owner-dashboard>#mgrSec>.card{border-radius:14px}
+#dashBox.owner-dashboard>#ownerSec h3,
+#dashBox.owner-dashboard>#mgrSec h3{letter-spacing:.1px}
+#dashBox.owner-dashboard>#ownerSec,
+#dashBox.owner-dashboard>#mgrSec{min-width:0}
+#dashBox.owner-dashboard>#ownerSec .card{border-color:#38577f!important}
+#dashBox.owner-dashboard>#mgrSec .card{border-color:#38577f!important}
+#dashBox.owner-dashboard>#ownerSec input,
+#dashBox.owner-dashboard>#mgrSec input{max-width:100%}
+#dashBox.owner-dashboard>#ownerSec .btn,
+#dashBox.owner-dashboard>#mgrSec .btn{min-height:42px}
+#dashBox.owner-dashboard #wTag{color:#facc15}
+@media(max-width:760px){
+ .box{padding:0 9px!important}
+ #dashBox.owner-dashboard{grid-template-columns:1fr;gap:10px}
+ #dashBox.owner-dashboard>#ownerMenuBar{grid-column:1;grid-row:auto;position:relative;top:auto}
+ #dashBox.owner-dashboard>#ownerStats,
+ #dashBox.owner-dashboard>#ownerGpsCard,
+ #dashBox.owner-dashboard>#portalPanel,
+ #dashBox.owner-dashboard>#ownerSec,
+ #dashBox.owner-dashboard>#mgrSec{grid-column:1;grid-row:auto}
+ #dashBox.owner-dashboard>#ownerMenuBar:before{padding:5px 0 10px}
+ #dashBox.owner-dashboard>#ownerMenuBar:after{display:none}
+ #dashBox.owner-dashboard>#ownerMenuBar .portal-menu-btn{display:block}
+ #dashBox.owner-dashboard>#ownerMenuBar .portal-menu-list{display:none!important;grid-template-columns:1fr 1fr}
+ #dashBox.owner-dashboard>#ownerMenuBar .portal-menu-list.open{display:grid!important}
+ .portal-stats{grid-template-columns:1fr 1fr}
+ .portal-stat{padding:12px;min-height:95px}
+ .portal-stat b{font-size:22px}
+ #ownerRiderMapCanvas{height:310px!important}
+}
+
 </style>
 
 
@@ -85,6 +161,32 @@
   <div class="portal-stat"><small>रजिस्टर्ड ग्राहक</small><b id="statCustomers">लोड होगा</b></div>
   <div class="portal-stat"><small>कुल प्राप्त भुगतान</small><b id="statPayments">लोड होगा</b></div>
   <div class="portal-stat"><small>पूरी हुई राइड</small><b id="statCompleted">लोड होगा</b></div>
+  <div class="portal-stat"><small>कुल राइडर</small><b id="statRiders">लोड होगा</b></div>
+  <div class="portal-stat"><small>आज पूरी हुई राइड</small><b id="statTodayCompleted">लोड होगा</b></div>
+  <div class="portal-stat"><small>आज प्राप्त भुगतान</small><b id="statTodayEarnings">लोड होगा</b></div>
+  <div class="portal-stat"><small>लाइव / लंबित बुकिंग</small><b id="statActiveBookings">लोड होगा</b></div>
+  <div class="portal-stat"><small>Rider के लंबित भुगतान अनुरोध</small><b id="statPendingWithdrawals">लोड होगा</b></div>
+</div>
+
+<div id="ownerLiveBookingsCard" class="card hidden" style="margin:12px 0;border:1px solid #38bdf8">
+  <h3 style="margin-top:0;color:#38bdf8">🚖 लाइव बुकिंग सूची</h3>
+  <div id="ownerLiveBookings">लोड हो रहा है...</div>
+</div>
+<div id="ownerRecentRidesCard" class="card hidden" style="margin:12px 0;border:1px solid #a78bfa">
+  <h3 style="margin-top:0;color:#c4b5fd">📜 हाल की राइड हिस्ट्री</h3>
+  <div id="ownerRecentRides">लोड हो रहा है...</div>
+  <button class="btn" type="button" onclick="openPortalPanel('reports')">सभी राइड रिपोर्ट देखें</button>
+</div>
+<div id="ownerPayoutCard" class="card hidden" style="margin:12px 0;border:1px solid #facc15">
+  <h3 style="margin-top:0;color:#facc15">💸 Rider भुगतान अनुरोध</h3>
+  <div id="ownerPayoutRequests">लोड हो रहा है...</div>
+  <button class="btn btn-g" type="button" onclick="openPortalPanel('withdrawRequests')">भुगतान अनुरोध प्रबंधित करें</button>
+</div>
+
+<div id="ownerGpsCard" class="card hidden" style="margin:12px 0;border:1px solid #38bdf8;">
+  <h3 style="margin:0 0 8px;color:#38bdf8;">🛰️ Rider Live GPS</h3>
+  <small id="ownerGpsStatus" style="color:#cbd5e1;">राइडर की लोकेशन की प्रतीक्षा है।</small>
+  <div id="ownerRiderMapCanvas" style="height:320px;width:100%;margin-top:10px;border-radius:10px;z-index:1;"></div>
 </div>
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
       <span id="wTag" style="font-weight:bold;color:#facc15"></span>
@@ -171,6 +273,12 @@
 function closePortalPanel() {
   document.getElementById('portalPanel').classList.add('hidden');
   document.getElementById('ridesBox').parentElement.classList.remove('hidden');
+
+  const ownerSec = document.getElementById('ownerSec');
+  const mgrSec = document.getElementById('mgrSec');
+  ownerSec.classList.add('hidden');
+  Array.from(ownerSec.children).forEach(card => card.style.display = '');
+  if (myR !== 'admin') mgrSec.classList.add('hidden');
 }
 
 async function portalApi(url, method = 'GET', body = null) {
@@ -249,16 +357,36 @@ async function openPortalPanel(key) {
   document.getElementById('portalPanelText').innerText = item[1];
   const panel = document.getElementById('portalPanelContent');
   panel.dataset.currentKey = key;
+
+  const ownerSec = document.getElementById('ownerSec');
+  const mgrSec = document.getElementById('mgrSec');
+  ownerSec.classList.add('hidden');
+  Array.from(ownerSec.children).forEach(card => card.style.display = 'none');
+  if (myR !== 'admin') mgrSec.classList.add('hidden');
+
+  const ownerFormIndex = {
+    admins: 0,
+    riders: 1,
+    commission: 2,
+    upiSettings: 2,
+    security: 3
+  };
+
+  if (myR === 'owner' && Object.prototype.hasOwnProperty.call(ownerFormIndex, key)) {
+    const selected = ownerSec.children[ownerFormIndex[key]];
+    if (selected) {
+      ownerSec.classList.remove('hidden');
+      selected.style.display = 'block';
+    }
+    if (key === 'security') mgrSec.classList.remove('hidden');
+    setTimeout(() => ownerSec.scrollIntoView({behavior:'smooth', block:'start'}), 100);
+  }
+
   panel.innerHTML = '<p>लोड हो रहा है...</p>';
   document.getElementById('portalPanel').classList.remove('hidden');
   document.getElementById('ownerMenu').classList.remove('open');
   document.getElementById('riderMenu').classList.remove('open');
   document.getElementById('ridesBox').parentElement.classList.add('hidden');
-
-  if (['commission','upiSettings','admins','riders','security'].includes(key)) {
-    document.getElementById('ownerSec').classList.remove('hidden');
-    document.getElementById('ownerSec').scrollIntoView({behavior:'smooth'});
-  }
 
   try {
     if (myR === 'owner' && ['riderSetup','withdrawRequests','paymentHistory'].includes(key)) {
@@ -411,14 +539,18 @@ async function openPortalPanel(key) {
 }
 
 function openDash() {
+    document.getElementById('dashBox').classList.toggle('owner-dashboard', myR === 'owner');
     document.getElementById('loginBox').classList.add('hidden'); document.getElementById('dashBox').classList.remove('hidden');
     document.getElementById('wTag').innerText = myR === 'owner' ? '👑 Sudeep Biswas (sudeepbiswas034@gmail.com) ✅' : 'लॉगिन: ' + myR.toUpperCase() + ' ✅';
     document.getElementById('ownerMenuBar').classList.toggle('hidden', myR !== 'owner');
     document.getElementById('riderMenuBar').classList.toggle('hidden', myR !== 'rider');
     document.getElementById('ownerStats').classList.toggle('hidden', myR !== 'owner');
+    document.getElementById('ownerGpsCard').classList.toggle('hidden', myR !== 'owner');
     if (myR === 'rider') { document.getElementById('riderWalletCard').classList.remove('hidden'); document.getElementById('riderRouteCard').classList.remove('hidden'); document.getElementById('myHomeRoute').value = localStorage.getItem('rider_home_route') || ''; }
-    if (myR === 'owner') document.getElementById('ownerSec').classList.remove('hidden');
-    if (myR === 'owner' || myR === 'admin') document.getElementById('mgrSec').classList.remove('hidden');
+    document.getElementById('ownerSec').classList.add('hidden');
+    document.getElementById('mgrSec').classList.toggle('hidden', myR !== 'admin');
+    Array.from(document.getElementById('ownerSec').children).forEach(card => card.style.display = 'none');
+    document.getElementById('portalPanel').classList.add('hidden');
     loadAll();
   }
   async function mkAdmin() {
@@ -500,7 +632,133 @@ function openDash() {
     alert('✅ आपका घर वापसी रूट सेव हो गया है!');
     loadAll();
   }
-  async function loadAll() {
+
+let ownerRiderMap = null;
+const ownerRiderMarkers = {};
+
+function updateOwnerRiderMap(rides) {
+  const status = document.getElementById('ownerGpsStatus');
+  const canvas = document.getElementById('ownerRiderMapCanvas');
+  if (myR !== 'owner' || !canvas || !window.L) return;
+
+  if (!ownerRiderMap) {
+    ownerRiderMap = L.map(canvas).setView([20.0999, 80.7113], 9);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(ownerRiderMap);
+  }
+
+  const active = (rides || []).filter(r =>
+    ['ACCEPTED', 'ON_TRIP'].includes(r.status) &&
+    r.riderLat !== undefined && r.riderLat !== null && r.riderLat !== '' &&
+    r.riderLng !== undefined && r.riderLng !== null && r.riderLng !== '' &&
+    Number.isFinite(Number(r.riderLat)) &&
+    Number.isFinite(Number(r.riderLng)) &&
+    Number(r.riderLat) >= -90 && Number(r.riderLat) <= 90 &&
+    Number(r.riderLng) >= -180 && Number(r.riderLng) <= 180
+  );
+
+  const currentIds = new Set(active.map(r => String(r.id)));
+
+  Object.keys(ownerRiderMarkers).forEach(id => {
+    if (!currentIds.has(id)) {
+      ownerRiderMap.removeLayer(ownerRiderMarkers[id]);
+      delete ownerRiderMarkers[id];
+    }
+  });
+
+  active.forEach(r => {
+    const id = String(r.id);
+    const latlng = [Number(r.riderLat), Number(r.riderLng)];
+
+    if (!ownerRiderMarkers[id]) {
+      const marker = L.marker(latlng).addTo(ownerRiderMap);
+      const popup = document.createElement('div');
+      const title = document.createElement('b');
+      title.textContent = r.driverName || 'राइडर';
+      const rideInfo = document.createElement('div');
+      rideInfo.textContent = 'राइड: ' + id;
+      const rideStatus = document.createElement('div');
+      rideStatus.textContent = 'स्थिति: ' + r.status;
+      const updated = document.createElement('small');
+      updated.textContent = 'अंतिम GPS: ' + (r.riderUpdated || 'समय उपलब्ध नहीं');
+      popup.append(title, rideInfo, rideStatus, updated);
+      marker.bindPopup(popup);
+      ownerRiderMarkers[id] = marker;
+    } else {
+      ownerRiderMarkers[id].setLatLng(latlng);
+    }
+  });
+
+  if (status) {
+    status.textContent = active.length
+      ? active.length + ' सक्रिय राइडर की GPS लोकेशन मिली। समय अंतिम प्राप्त लोकेशन का है।'
+      : 'अभी किसी सक्रिय राइडर की GPS लोकेशन उपलब्ध नहीं है।';
+  }
+
+  if (active.length && !ownerRiderMap._ownerCentered) {
+    ownerRiderMap.setView(
+      [Number(active[0].riderLat), Number(active[0].riderLng)], 13
+    );
+    ownerRiderMap._ownerCentered = true;
+  }
+
+  setTimeout(() => ownerRiderMap && ownerRiderMap.invalidateSize(), 100);
+}
+
+function renderOwnerLiveBookings(items) {
+  const box = document.getElementById('ownerLiveBookings');
+  if (!box) return;
+  const rows = items || [];
+  box.innerHTML = rows.length ? rows.map(x => {
+    const gps = Number.isFinite(Number(x.lat)) && Number.isFinite(Number(x.lng))
+      ? `<a href="https://www.google.com/maps?q=${Number(x.lat)},${Number(x.lng)}" target="_blank" rel="noopener" style="color:#38bdf8">📍 GPS मैप</a>`
+      : '';
+    return `<div class="item" style="margin:8px 0">
+      <b>${portalEsc(x.id)} • ${portalEsc(x.cabType)}</b>
+      <span style="color:#facc15"> ${portalEsc(x.status)}</span><br>
+      <b>${portalEsc(x.pickup)} ➜ ${portalEsc(x.drop)}</b><br>
+      <small>ग्राहक: ${portalEsc(x.customerName)} • ${portalEsc(x.phone)} • ${portalEsc(x.time || '')}</small><br>
+      <small>Rider: ${portalEsc(x.driverName || 'अभी आवंटित नहीं')} • किराया: ${portalMoney(x.fare)} • दूरी: ${portalEsc(x.distance || 0)} KM</small><br>
+      ${gps}
+      <div style="display:flex;gap:6px;margin-top:8px">
+        <input id="km-${portalEsc(x.id)}" type="number" min="0.1" step="0.1" placeholder="दूरी KM" style="margin:0">
+        <input id="cf-${portalEsc(x.id)}" type="number" min="1" placeholder="या किराया ₹" style="margin:0">
+        <button class="btn" type="button" style="width:auto;padding:0 12px" onclick="setFare('${portalEsc(x.id)}')">किराया सेव</button>
+      </div>
+    </div>`;
+  }).join('') : '<small>अभी कोई लाइव बुकिंग नहीं है।</small>';
+}
+
+function renderOwnerRecentRides(items) {
+  const box = document.getElementById('ownerRecentRides');
+  if (!box) return;
+  const rows = items || [];
+  box.innerHTML = rows.length ? rows.map(x => `
+    <div class="item" style="margin:8px 0">
+      <b>${portalEsc(x.id)} • ${portalEsc(x.status)}</b><br>
+      ${portalEsc(x.pickup)} ➜ ${portalEsc(x.drop)}<br>
+      <small>ग्राहक: ${portalEsc(x.customerName)} • Rider: ${portalEsc(x.driverName || '—')}</small><br>
+      <small>किराया: ${portalMoney(x.fare)} • भुगतान: ${portalEsc(x.paymentStatus || '—')}</small><br>
+      <small>समय: ${portalEsc(x.completedTime || x.time || '—')}</small>
+    </div>`).join('') : '<small>अभी राइड हिस्ट्री उपलब्ध नहीं है।</small>';
+}
+
+function renderOwnerPayoutRequests(items) {
+  const box = document.getElementById('ownerPayoutRequests');
+  if (!box) return;
+  const rows = items || [];
+  box.innerHTML = rows.length ? rows.map(x => `
+    <div class="item" style="margin:8px 0;border-color:#facc15">
+      <b>${portalEsc(x.riderName || 'Rider')}</b><br>
+      UPI: ${portalEsc(x.upiId || 'उपलब्ध नहीं')}<br>
+      अनुरोधित राशि: <b style="color:#4ade80">${portalMoney(x.amount)}</b><br>
+      <small>अनुरोध: ${portalEsc(portalDate(x.createdAt))}</small>
+    </div>`).join('') : '<small>कोई लंबित भुगतान अनुरोध नहीं है।</small>';
+}
+
+async function loadAll() {
     if (!tok) return;
     if (myR === 'owner') {
       const sr = await fetch('/api/owner/staff', { headers:{'x-auth-token':tok} }); const sd = await sr.json();
@@ -508,6 +766,26 @@ function openDash() {
       document.getElementById('rList').innerHTML = (sd.riders||[]).map(r => `<div class="item">🏍️ <b>${r.name}</b> (${r.gmail}) • ${r.vehicleNo} <button class="btn btn-r" style="float:right" onclick="delU('rider','${r.id}')">हटाएं</button></div>`).join('');
     }
     const rr = await fetch('/api/control/dashboard', { headers:{'x-auth-token':tok} }); const rd = await rr.json();
+    if (myR === 'owner' && rd.ownerStats) {
+      document.getElementById('statLogins').innerText = rd.ownerStats.totalLogins;
+      document.getElementById('statCustomers').innerText = rd.ownerStats.customers;
+      document.getElementById('statPayments').innerText = '₹' + rd.ownerStats.totalPayments;
+      document.getElementById('statCompleted').innerText = rd.ownerStats.completedRides;
+      document.getElementById('statRiders').innerText = rd.ownerStats.totalRiders;
+      document.getElementById('statTodayCompleted').innerText = rd.ownerStats.todayCompletedRides;
+      document.getElementById('statTodayEarnings').innerText = '₹' + rd.ownerStats.todayEarnings;
+      document.getElementById('statActiveBookings').innerText = rd.ownerStats.activeBookings;
+      document.getElementById('statPendingWithdrawals').innerText = rd.ownerStats.pendingWithdrawals;
+      updateOwnerRiderMap(rd.rides || []);
+      ['ownerLiveBookingsCard','ownerRecentRidesCard','ownerPayoutCard'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.toggle('hidden', myR !== 'owner');
+      });
+      renderOwnerLiveBookings(rd.ownerLiveBookings || []);
+      renderOwnerRecentRides(rd.ownerRecentRides || []);
+      renderOwnerPayoutRequests(rd.ownerPayoutRequests || []);
+    }
+
     activeRiderRideId = myR === 'rider' ? (rd.myActiveRideId || null) : null;
     if (rd.commissions && rd.commissions.payoutMode) document.getElementById('payoutTimeBadge').innerText = rd.commissions.payoutMode;
     if (rd.wallets) {

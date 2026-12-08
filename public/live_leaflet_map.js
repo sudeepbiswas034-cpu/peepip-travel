@@ -39,6 +39,7 @@
     };
 
     function initAll() {
+        if (isControl) return;
         let mapTarget = null;
         const frame = document.getElementById('osmLiveFrame'); const existingDiv = document.getElementById('peepipLeafletMap'); if (existingDiv) { if (existingDiv.parentElement) { existingDiv.parentElement.style.height = '54vh'; existingDiv.parentElement.style.minHeight = '350px'; } mapTarget = 'peepipLeafletMap'; }
 

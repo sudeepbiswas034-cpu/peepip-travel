@@ -60,6 +60,13 @@ if (!fs.existsSync(DB_PATH)) {
 const getDB = () => JSON.parse(fs.readFileSync(DB_PATH, 'utf8'));
 const saveDB = (d) => fs.writeFileSync(DB_PATH, JSON.stringify(d, null, 2));
 
+function recordSuccessfulLogin(db, role) {
+  db.loginStats = db.loginStats || { total: 0, byRole: {} };
+  db.loginStats.total = (Number(db.loginStats.total) || 0) + 1;
+  db.loginStats.byRole = db.loginStats.byRole || {};
+  db.loginStats.byRole[role] = (Number(db.loginStats.byRole[role]) || 0) + 1;
+}
+
 // सुरक्षित डेटाबेस माइग्रेशन: मौजूदा रिकॉर्ड सुरक्षित रखें
 {
   const db = getDB();
@@ -138,6 +145,8 @@ app.post('/api/customer/login-pass', (req, res) => {
   const id = cleanStr(req.body.id).toLowerCase(), password = String(req.body.password || '');
   const db = getDB(), found = (db.customers || []).find(c => (c.phone === id || c.gmail === id) && c.passwordHash === hashPass(password));
   if (!found) { recordFail(req.ip); return res.status(401).json({ error: 'गलत Login ID या Password' }); }
+  recordSuccessfulLogin(db, 'customer');
+  saveDB(db);
   res.json({ success: true, token: makeToken('customer', { id: found.id, name: found.name, phone: found.phone, gmail: found.gmail }), customer: { name: found.name, phone: found.phone, gmail: found.gmail } });
 });
 
@@ -233,15 +242,17 @@ app.post('/api/login', (req, res) => {
   const db = getDB(), h = hashPass(password);
   const ownerGmail = (db.owner && db.owner.gmail) ? db.owner.gmail : 'sudeepbiswas034@gmail.com';
   if (role === 'owner' && cleanStr(id).toLowerCase() === ownerGmail.toLowerCase() && db.owner.passwordHash === h) {
+    recordSuccessfulLogin(db, 'owner');
+    saveDB(db);
     return res.json({ success: true, token: makeToken('owner', { name: db.owner.name || 'Sudeep Biswas', gmail: ownerGmail }), role: 'owner' });
   }
   if (role === 'admin') {
     const adm = db.admins.find(a => a.username.toLowerCase() === cleanStr(id).toLowerCase() && a.passwordHash === h);
-    if (adm) return res.json({ success: true, token: makeToken('admin', adm), role: 'admin' });
+    if (adm) { recordSuccessfulLogin(db, 'admin'); saveDB(db); return res.json({ success: true, token: makeToken('admin', adm), role: 'admin' }); }
   }
   if (role === 'rider') {
     const rdr = db.riders.find(r => r.gmail.toLowerCase() === cleanStr(id).toLowerCase() && r.passwordHash === h);
-    if (rdr) return res.json({ success: true, token: makeToken('rider', rdr), role: 'rider' });
+    if (rdr) { recordSuccessfulLogin(db, 'rider'); saveDB(db); return res.json({ success: true, token: makeToken('rider', rdr), role: 'rider' }); }
   }
   recordFail(req.ip); res.status(401).json({ error: 'गलत Gmail/ID या पासवर्ड' });
 });
@@ -495,7 +506,7 @@ app.post('/api/rides', requireAuth(['customer']), (req, res) => {
     id: 'RIDE-' + Math.floor(1000 + Math.random() * 9000), customerName: cleanStr(customerName) || 'यात्री',
     phone: cleanStr(phone), pickup: cleanStr(pickup), drop: cleanStr(drop), cabType: cleanStr(cabType || 'bike').toUpperCase(),
     distance: 0, fare: 0, fareSetByAdmin: false, pin: Math.floor(1000 + Math.random() * 9000).toString(),
-    status: 'WAITING_OWNER_APPROVAL', driverName: null, vehicleNo: null, lat, lng, clientIp: req.ip, time: new Date().toLocaleTimeString('hi-IN')
+    status: 'WAITING_OWNER_APPROVAL', driverName: null, vehicleNo: null, lat, lng, clientIp: req.ip, createdAt: new Date().toISOString(), time: new Date().toLocaleTimeString('hi-IN')
   };
   const db = getDB(); db.rides.unshift(ride); saveDB(db); const { pin, ...customerRide } = ride;
   res.json({ success: true, ride: customerRide });
@@ -545,7 +556,69 @@ app.get('/api/control/dashboard', requireAuth(['owner', 'admin', 'rider']), (req
       ? (db.settlements || []).filter(x => x.riderId === user.id)
       : [];
 
+  const indiaDateKey = value => {
+    const parts = new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit'
+    }).formatToParts(new Date(value));
+    const p = Object.fromEntries(parts.map(x => [x.type, x.value]));
+    return `${p.year}-${p.month}-${p.day}`;
+  };
+  const todayKey = indiaDateKey(new Date());
+  const isToday = value => {
+    if (!value) return false;
+    const date = new Date(value);
+    return !Number.isNaN(date.getTime()) && indiaDateKey(date) === todayKey;
+  };
+
+  const allRides = db.rides || [];
+  const liveStatuses = ['WAITING_OWNER_APPROVAL', 'FARE_CONFIRMED', 'ACCEPTED', 'ON_TRIP'];
+  const ownerLiveBookings = role === 'owner'
+    ? allRides
+        .filter(r => liveStatuses.includes(r.status))
+        .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')))
+        .map(({ pin, clientIp, ...ride }) => ride)
+    : null;
+  const ownerRecentRides = role === 'owner'
+    ? allRides
+        .filter(r => ['COMPLETED', 'CANCELLED'].includes(r.status))
+        .sort((a, b) => String(b.completedAt || b.createdAt || '').localeCompare(String(a.completedAt || a.createdAt || '')))
+        .slice(0, 8)
+        .map(({ pin, clientIp, ...ride }) => ride)
+    : null;
+  const ownerPayoutRequests = role === 'owner'
+    ? (db.withdrawalRequests || [])
+        .filter(r => r.status === 'PENDING')
+        .map(r => ({
+          id: r.id,
+          riderName: r.riderName || '',
+          upiId: r.upiId || '',
+          amount: Number(r.amount) || 0,
+          createdAt: r.createdAt || ''
+        }))
+    : null;
+  const ownerStats = role === 'owner' ? {
+    totalLogins: Number(db.loginStats?.total) || 0,
+    customers: (db.customers || []).length,
+    totalRiders: (db.riders || []).length,
+    completedRides: allRides.filter(r => r.status === 'COMPLETED').length,
+    todayCompletedRides: allRides.filter(r => r.status === 'COMPLETED' && isToday(r.completedAt)).length,
+    totalPayments: allRides
+      .filter(r => r.paymentStatus === 'PAID')
+      .reduce((sum, r) => sum + Math.max(0, Number(r.fare) || 0), 0),
+    todayEarnings: allRides
+      .filter(r => r.paymentStatus === 'PAID' && isToday(r.paymentVerifiedAt))
+      .reduce((sum, r) => sum + Math.max(0, Number(r.fare) || 0), 0),
+    activeBookings: allRides.filter(r =>
+      ['WAITING_OWNER_APPROVAL', 'FARE_CONFIRMED', 'ACCEPTED', 'ON_TRIP'].includes(r.status)
+    ).length,
+    pendingWithdrawals: (db.withdrawalRequests || []).filter(x => x.status === 'PENDING').length
+  } : null;
+
   res.json({
+    ownerStats,
+    ownerLiveBookings,
+    ownerRecentRides,
+    ownerPayoutRequests,
     rides: safeRides,
     settlements,
     commissions: role === 'owner' ? (db.commissions || { ownerPct: 30, riderPct: 70, payoutMode: 'MANUAL_OWNER' }) : null,
@@ -810,7 +883,8 @@ app.post('/api/rides/:id/action', requireAuth(['owner', 'admin', 'rider']), (req
     if (!assigned) return res.status(403).json({ success: false, error: 'यह राइड किसी दूसरे राइडर को दी गई है।' });
     if (ride.status !== 'ON_TRIP') return res.status(400).json({ success: false, error: 'पहले राइड शुरू करें।' });
     ride.status = 'COMPLETED';
-    ride.completedAt = new Date().toLocaleTimeString('hi-IN');
+    ride.completedAt = new Date().toISOString();
+    ride.completedTime = new Date().toLocaleTimeString('hi-IN');
     ensureRideSettlement(db, ride);
   } else {
     return res.status(400).json({ success: false, error: 'अमान्य Action' });
