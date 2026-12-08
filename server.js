@@ -251,7 +251,14 @@ app.post('/api/login', (req, res) => {
     if (adm) { recordSuccessfulLogin(db, 'admin'); saveDB(db); return res.json({ success: true, token: makeToken('admin', adm), role: 'admin' }); }
   }
   if (role === 'rider') {
-    const rdr = db.riders.find(r => r.gmail.toLowerCase() === cleanStr(id).toLowerCase() && r.passwordHash === h);
+    const selectedType = cleanStr(req.body.vehicleType);
+    const allowedTypes = ['bike', 'car', 'cab', 'auto', 'transport'];
+    const rdr = db.riders.find(r =>
+      r.gmail.toLowerCase() === cleanStr(id).toLowerCase() &&
+      r.passwordHash === h &&
+      allowedTypes.includes(selectedType) &&
+      (!r.vehicleType || r.vehicleType === selectedType)
+    );
     if (rdr) { recordSuccessfulLogin(db, 'rider'); saveDB(db); return res.json({ success: true, token: makeToken('rider', rdr), role: 'rider' }); }
   }
   recordFail(req.ip); res.status(401).json({ error: 'गलत Gmail/ID या पासवर्ड' });
@@ -263,10 +270,13 @@ app.post('/api/owner/create-admin', requireAuth(['owner']), (req, res) => {
   saveDB(db); res.json({ success: true });
 });
 app.post('/api/owner/create-rider', requireAuth(['owner']), (req, res) => {
-  const { name, gmail, password, vehicleNo, phone } = req.body;
+  const { name, gmail, password, vehicleNo, phone, vehicleType } = req.body;
   const driverPhone = cleanStr(phone).replace(/\D/g, '');
-  if (!name || !gmail || !password || !vehicleNo || !/^\d{10}$/.test(driverPhone)) return res.status(400).json({ error: 'सभी जानकारी भरें और सही 10 अंकों का मोबाइल नंबर डालें' });
-  const db = getDB(); db.riders.push({ id: 'RDR-' + Date.now(), name: cleanStr(name), gmail: cleanStr(gmail), phone: driverPhone, vehicleNo: cleanStr(vehicleNo), passwordHash: hashPass(password) });
+  const allowedTypes = ['bike', 'car', 'cab', 'auto', 'transport'];
+  if (!name || !gmail || !password || !vehicleNo || !allowedTypes.includes(cleanStr(vehicleType)) || !/^\d{10}$/.test(driverPhone)) return res.status(400).json({ error: 'सभी जानकारी भरें, वाहन श्रेणी चुनें और सही 10 अंकों का मोबाइल नंबर डालें' });
+  const db = getDB();
+  if (db.riders.some(r => r.gmail.toLowerCase() === cleanStr(gmail).toLowerCase())) return res.status(409).json({ error: 'इस Gmail से Rider पहले से मौजूद है' });
+  db.riders.push({ id: 'RDR-' + Date.now(), name: cleanStr(name), gmail: cleanStr(gmail), phone: driverPhone, vehicleNo: cleanStr(vehicleNo), vehicleType: cleanStr(vehicleType), passwordHash: hashPass(password) });
   saveDB(db); res.json({ success: true });
 });
 app.post('/api/owner/delete-user', requireAuth(['owner']), (req, res) => {
@@ -299,7 +309,7 @@ app.post('/api/owner/wallet-settings', requireAuth(['owner']), (req, res) => {
 });
 app.get('/api/owner/staff', requireAuth(['owner']), (req, res) => {
   const db = getDB();
-  res.json({ admins: db.admins.map(a => ({ id: a.id, name: a.name, username: a.username })), riders: db.riders.map(r => ({ id: r.id, name: r.name, gmail: r.gmail, vehicleNo: r.vehicleNo })) });
+  res.json({ admins: db.admins.map(a => ({ id: a.id, name: a.name, username: a.username })), riders: db.riders.map(r => ({ id: r.id, name: r.name, gmail: r.gmail, vehicleNo: r.vehicleNo, vehicleType: r.vehicleType || '' })) });
 });
 
 // ===== RIDER UPI, WITHDRAWAL REQUESTS AND PAYMENT HISTORY =====

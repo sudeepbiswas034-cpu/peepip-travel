@@ -121,6 +121,14 @@ header{min-height:70px;padding:14px 22px;box-shadow:0 3px 18px #0008}
     </div>
     <h3 id="lTitle" style="margin-top:0;color:#facc15">👑 Master Owner लॉगिन</h3>
     <input id="lId" class="hidden" placeholder="ID या Gmail">
+    <select id="loginVehicleType" class="hidden">
+      <option value="">अपनी वाहन श्रेणी चुनें</option>
+      <option value="bike">🏍️ बाइक Rider</option>
+      <option value="car">🚗 कार Rider</option>
+      <option value="cab">🚕 कैब Rider</option>
+      <option value="auto">🛺 ऑटो Rider</option>
+      <option value="transport">🚚 ट्रांसपोर्ट Rider</option>
+    </select>
     <input id="lPass" type="password" placeholder="सुरक्षित पासवर्ड डालें">
     <button class="btn" onclick="doLogin()">🔐 सुरक्षित लॉगिन करें</button>
   </div>
@@ -209,12 +217,12 @@ header{min-height:70px;padding:14px 22px;box-shadow:0 3px 18px #0008}
         <span id="payoutTimeBadge" style="background:#16a34a;color:#fff;padding:3px 8px;border-radius:10px;font-size:11px;font-weight:bold;">INSTANT</span>
       </div>
       <div style="font-size:28px;font-weight:900;color:#4ade80;margin:8px 0;" id="myWalletBal">₹0</div>
-      <small style="color:#cbd5e1;display:block;margin-bottom:8px;">कमीशन कटने के बाद आपकी शुद्ध कमाई (तुरंत अपने बैंक/UPI में भेजें)</small>
+      <small style="color:#cbd5e1;display:block;margin-bottom:8px;">आपकी उपलब्ध 70% कमाई। निकासी अनुरोध Owner को भेजें; भुगतान Owner सत्यापित करेगा।</small>
       <div style="display:flex;gap:6px;">
         <input id="wdAmt" type="number" placeholder="राशि (₹)" style="margin:0;flex:1;">
         <input id="wdUpi" placeholder="आपकी UPI ID (@ybl/@okicici)" style="margin:0;flex:2;">
       </div>
-      <button class="btn btn-g" style="margin-top:8px;" onclick="withdrawNow()">💸 तुरंत अपने खाते (UPI) में ट्रांसफर करें</button>
+      <button class="btn btn-g" style="margin-top:8px;" onclick="withdrawNow()">💸 Owner को निकासी अनुरोध भेजें</button>
       <div id="wdResult" style="margin-top:8px;"></div>
     </div>
     <div id="ownerSec" class="hidden">
@@ -225,7 +233,16 @@ header{min-height:70px;padding:14px 22px;box-shadow:0 3px 18px #0008}
       </div>
       <div class="card" style="border:1px solid #38bdf8">
         <h3 style="margin-top:0;color:#38bdf8">🏍️ नया Rider बनाएं (Gmail + Password)</h3>
-        <input id="rName" placeholder="Rider नाम"><input id="rGmail" type="email" placeholder="Rider Gmail ID"><input id="rPass" type="password" placeholder="Rider पासवर्ड"><input id="rVeh" placeholder="गाड़ी नंबर (CG 04 AB 1234)"><input id="rPhone" type="tel" inputmode="numeric" maxlength="10" placeholder="Driver मोबाइल नंबर (10 अंक)">
+        <input id="rName" placeholder="Rider नाम"><input id="rGmail" type="email" placeholder="Rider Gmail ID"><input id="rPass" type="password" placeholder="Rider पासवर्ड">
+        <select id="rVehicleType" required>
+          <option value="">वाहन श्रेणी चुनें</option>
+          <option value="bike">🏍️ मोटरसाइकिल राइडर</option>
+          <option value="car">🚗 कार राइडर</option>
+          <option value="cab">🚕 कैब राइडर</option>
+          <option value="auto">🛺 ऑटो राइडर</option>
+          <option value="transport">🚚 ट्रांसपोर्टेशन राइडर</option>
+        </select>
+        <input id="rVeh" placeholder="गाड़ी नंबर (CG 04 AB 1234)"><input id="rPhone" type="tel" inputmode="numeric" maxlength="10" placeholder="Driver मोबाइल नंबर (10 अंक)">
         <button class="btn btn-g" onclick="mkRider()">+ Rider / Driver बनाएं</button><div id="rList" style="margin-top:10px"></div>
       </div>
       <div class="card" style="border:1px solid #4ade80;"><h3 style="margin-top:0;color:#4ade80;">📊 कमीशन कंट्रोल % (सिर्फ Owner अधिकार)</h3><div class="grid2"><div><small>👑 Owner Direct UPI ID</small><input id="ow_upi" value="7587464644@okbizaxis"></div><div><small>🏢 Owner कमीशन (%)</small><input id="cm_sys" type="number" value="30" readonly></div><div><small>🏍️ Rider कमीशन (%)</small><input id="cm_rdr" type="number" value="70" readonly></div>
@@ -252,16 +269,21 @@ header{min-height:70px;padding:14px 22px;box-shadow:0 3px 18px #0008}
 <script>
   let role = new URLSearchParams(location.search).get('role') || 'owner';
   let tok = sessionStorage.getItem('ppt_t') || '', myR = sessionStorage.getItem('ppt_r') || '';
+  const vehicleTypeNames = {bike:'🏍️ बाइक', car:'🚗 कार', cab:'🚕 कैब', auto:'🛺 ऑटो', transport:'🚚 ट्रांसपोर्ट'};
   function setRole(r) {
     role = r; ['owner','admin','rider'].forEach(x => document.getElementById('t-'+x).classList.toggle('active', x===r));
     const idB = document.getElementById('lId');
+    const vehicleSelect = document.getElementById('loginVehicleType');
+    vehicleSelect.classList.toggle('hidden', r !== 'rider');
     if (r === 'owner') { document.getElementById('lTitle').innerText = '👑 Master Owner (Sudeep Biswas)'; idB.classList.remove('hidden'); idB.placeholder = 'Owner Gmail ID डालें'; }
     else if (r === 'admin') { document.getElementById('lTitle').innerText = '🛡️ Admin लॉगिन'; idB.classList.remove('hidden'); idB.placeholder = 'Admin ID'; }
     else { document.getElementById('lTitle').innerText = '🏍️ Rider / Driver लॉगिन'; idB.classList.remove('hidden'); idB.placeholder = 'Gmail ID डालें'; }
   }
   setRole(role);
   async function doLogin() {
-    const r = await fetch('/api/login', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({role, id:document.getElementById('lId').value.trim(), password:document.getElementById('lPass').value}) });
+    const vehicleType = role === 'rider' ? document.getElementById('loginVehicleType').value : '';
+    if (role === 'rider' && !vehicleType) return alert('कृपया अपनी वाहन श्रेणी चुनें');
+    const r = await fetch('/api/login', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({role, id:document.getElementById('lId').value.trim(), password:document.getElementById('lPass').value, vehicleType}) });
     const d = await r.json(); if (!d.success) return alert('❌ ' + d.error);
     tok = d.token; myR = d.role; sessionStorage.setItem('ppt_t', tok); sessionStorage.setItem('ppt_r', myR); openDash();
   }
@@ -558,7 +580,9 @@ function openDash() {
     const d = await r.json(); if (!d.success) return alert(d.error); alert('✅ Admin बन गया!'); loadAll();
   }
   async function mkRider() {
-    const r = await fetch('/api/owner/create-rider', { method:'POST', headers:{'Content-Type':'application/json','x-auth-token':tok}, body:JSON.stringify({name:document.getElementById('rName').value, gmail:document.getElementById('rGmail').value, password:document.getElementById('rPass').value, vehicleNo:document.getElementById('rVeh').value, phone:document.getElementById('rPhone').value}) });
+    const vehicleType = document.getElementById('rVehicleType').value;
+    if (!vehicleType) return alert('कृपया Rider की वाहन श्रेणी चुनें');
+    const r = await fetch('/api/owner/create-rider', { method:'POST', headers:{'Content-Type':'application/json','x-auth-token':tok}, body:JSON.stringify({name:document.getElementById('rName').value, gmail:document.getElementById('rGmail').value, password:document.getElementById('rPass').value, vehicleNo:document.getElementById('rVeh').value, phone:document.getElementById('rPhone').value, vehicleType}) });
     const d = await r.json(); if (!d.success) return alert(d.error); alert('✅ Rider बन गया!'); loadAll();
   }
   async function delU(type, id) { await fetch('/api/owner/delete-user', { method:'POST', headers:{'Content-Type':'application/json','x-auth-token':tok}, body:JSON.stringify({type, id}) }); loadAll(); }
@@ -603,14 +627,25 @@ function openDash() {
   }
 
   async function withdrawNow() {
-    const amount = document.getElementById('wdAmt').value;
+    const amount = Number(document.getElementById('wdAmt').value);
     const upiId = document.getElementById('wdUpi').value.trim();
-    const r = await fetch('/api/wallet/withdraw', { method:'POST', headers:{'Content-Type':'application/json','x-auth-token':tok}, body:JSON.stringify({ amount, upiId }) });
-    const d = await r.json();
-    if (!d.success) return alert('❌ ' + d.error);
-    const qr = 'https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=' + encodeURIComponent(d.upiPayLink);
-    document.getElementById('wdResult').innerHTML = '<div style="background:#fff;color:#0f172a;padding:10px;border-radius:10px;text-align:center;"><b>✅ ₹' + amount + ' सेटलमेंट तैयार!</b><img src="' + qr + '" style="margin:6px auto;display:block;"><a href="' + d.upiPayLink + '" style="background:#5f259f;color:#fff;padding:7px 12px;border-radius:8px;text-decoration:none;font-size:12px;font-weight:bold;display:inline-block;">📱 UPI ऐप से सीधे खाते में भेजें</a></div>';
-    loadAll();
+    const result = document.getElementById('wdResult');
+
+    if (!Number.isFinite(amount) || amount <= 0) {
+      return alert('कृपया सही निकासी राशि डालें।');
+    }
+    if (!upiId) return alert('कृपया अपनी UPI ID डालें।');
+
+    try {
+      await portalApi('/api/rider/payment-profile', 'POST', { upiId });
+      const data = await portalApi('/api/rider/withdrawal-requests', 'POST', { amount });
+      result.innerHTML = '<p style="color:#4ade80;font-weight:bold;">✅ निकासी अनुरोध Owner को भेज दिया गया है। वास्तविक भुगतान Owner द्वारा सत्यापन के बाद किया जाएगा।</p>';
+      document.getElementById('wdAmt').value = '';
+      loadAll();
+      alert(data.message || 'निकासी अनुरोध भेज दिया गया।');
+    } catch (error) {
+      alert('❌ ' + error.message);
+    }
   }
 
 
@@ -763,9 +798,21 @@ async function loadAll() {
     if (myR === 'owner') {
       const sr = await fetch('/api/owner/staff', { headers:{'x-auth-token':tok} }); const sd = await sr.json();
       document.getElementById('aList').innerHTML = (sd.admins||[]).map(a => `<div class="item">🛡️ <b>${a.name}</b> (${a.username}) <button class="btn btn-r" style="float:right" onclick="delU('admin','${a.id}')">हटाएं</button></div>`).join('');
-      document.getElementById('rList').innerHTML = (sd.riders||[]).map(r => `<div class="item">🏍️ <b>${r.name}</b> (${r.gmail}) • ${r.vehicleNo} <button class="btn btn-r" style="float:right" onclick="delU('rider','${r.id}')">हटाएं</button></div>`).join('');
+      document.getElementById('rList').innerHTML = (sd.riders||[]).map(r => `<div class="item">🏍️ <b>${r.name}</b> (${r.gmail}) • ${r.vehicleNo} • ${vehicleTypeNames[r.vehicleType] || 'पुराना Rider'} <button class="btn btn-r" style="float:right" onclick="delU('rider','${r.id}')">हटाएं</button></div>`).join('');
     }
     const rr = await fetch('/api/control/dashboard', { headers:{'x-auth-token':tok} }); const rd = await rr.json();
+    let riderPaymentData = null;
+    if (myR === 'rider') {
+      try {
+        riderPaymentData = await portalApi('/api/rider/payment-data');
+        const upiInput = document.getElementById('wdUpi');
+        if (upiInput && document.activeElement !== upiInput && !upiInput.value) {
+          upiInput.value = riderPaymentData.upiId || '';
+        }
+      } catch (error) {
+        console.error('Rider payment data:', error.message);
+      }
+    }
     if (myR === 'owner' && rd.ownerStats) {
       document.getElementById('statLogins').innerText = rd.ownerStats.totalLogins;
       document.getElementById('statCustomers').innerText = rd.ownerStats.customers;
@@ -792,8 +839,9 @@ async function loadAll() {
       let bal = 0;
       if (myR === 'owner') bal = rd.wallets.owner || 0;
       else if (myR === 'admin') bal = Object.values(rd.wallets.admins || {}).reduce((a,b)=>a+b, 0);
-      else if (myR === 'rider') bal = Object.values(rd.wallets.riders || {}).reduce((a,b)=>a+b, 0);
-      document.getElementById('myWalletBal').innerText = '₹' + bal;
+      else if (myR === 'rider') bal = Number(riderPaymentData?.outstandingAmount) || 0;
+      document.getElementById('myWalletBal').innerText =
+        myR === 'rider' ? portalMoney(bal) : '₹' + bal;
     }
     if(rd.commissions&&myR==='owner'){['sys','rdr'].forEach((k,i)=>{const key=['ownerPct','riderPct'][i];const el=document.getElementById('cm_'+k);if(el&&document.activeElement!==el)el.value=rd.commissions[key];});} if (rd.rates && (myR==='owner'||myR==='admin')) {
       ['bike','auto','car','cab','transport'].forEach(k => { const el=document.getElementById('rt_'+k); if(el && document.activeElement!==el) el.value=rd.rates[k]; });
