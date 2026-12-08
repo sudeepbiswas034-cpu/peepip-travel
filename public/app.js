@@ -163,16 +163,14 @@ async function detectIpAndGps(force) {
 }
 function logoutCustomer() {
   if (!confirm('क्या आप Customer अकाउंट से Logout करना चाहते हैं?')) return;
-  authToken = '';
-  curUser = null;
+
   localStorage.removeItem('ppt_token');
   localStorage.removeItem('ppt_u');
-  document.getElementById('appBox').style.display = 'none';
-  document.getElementById('gateBox').style.display = 'block';
-  document.getElementById('hamBtn').style.display = 'none';
-  document.getElementById('dotM').style.display = 'none';
-  showTab('login');
-  alert('आप Logout हो गए हैं। दोबारा Login करें।');
+
+  authToken = '';
+  curUser = null;
+
+  window.location.href = '/customer.html?logout=' + Date.now();
 }
 
 function openApp(u) {
