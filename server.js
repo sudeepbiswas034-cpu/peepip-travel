@@ -543,6 +543,24 @@ app.get('/api/control/dashboard', requireAuth(['owner', 'admin', 'rider']), (req
   }
 
   const safeRides = rides.map(({ pin, clientIp, ...ride }) => ride);
+  const dashboardRides = role === 'admin'
+    ? safeRides.map(r => ({
+        id: r.id,
+        cabType: r.cabType,
+        status: r.status,
+        pickup: r.pickup,
+        drop: r.drop,
+        customerName: r.customerName,
+        phone: r.phone,
+        driverName: r.driverName,
+        vehicleNo: r.vehicleNo,
+        acceptedAt: r.acceptedAt,
+        time: r.time,
+        createdAt: r.createdAt,
+        lat: r.lat,
+        lng: r.lng
+      }))
+    : safeRides;
   const wallets = role === 'owner'
     ? (db.wallets || { riders: {} })
     : role === 'rider'
@@ -629,12 +647,18 @@ app.get('/api/control/dashboard', requireAuth(['owner', 'admin', 'rider']), (req
     ownerLiveBookings,
     ownerRecentRides,
     ownerPayoutRequests,
-    rides: safeRides,
+    rides: dashboardRides,
     settlements,
     commissions: role === 'owner' ? (db.commissions || { ownerPct: 30, riderPct: 70, payoutMode: 'MANUAL_OWNER' }) : null,
     wallets,
     rates: db.rates || {},
-    sosAlerts: role === 'rider' ? [] : (db.sosAlerts || []),
+    sosAlerts: role === 'owner'
+      ? (db.sosAlerts || [])
+      : role === 'admin'
+        ? (db.sosAlerts || []).map(x => ({
+            id: x.id, phone: x.phone, mapLink: x.mapLink, time: x.time
+          }))
+        : [],
     myActiveRideId: myActiveRide ? myActiveRide.id : null
   });
 });
@@ -758,10 +782,44 @@ app.post('/api/rides/:id/rate', (req, res) => {
     res.json({ success: true, ride });
 });
 
+
+app.get('/api/admin/customers', requireAuth(['owner', 'admin']), (req, res) => {
+    const db = getDB();
+    res.json({
+      success: true,
+      customers: (db.customers || []).map(c => ({
+        id: c.id, name: c.name, phone: c.phone, gmail: c.gmail
+      }))
+    });
+});
+
+app.get('/api/admin/riders', requireAuth(['owner', 'admin']), (req, res) => {
+    const db = getDB();
+    res.json({
+      success: true,
+      riders: (db.riders || []).map(r => ({
+        id: r.id, name: r.name, gmail: r.gmail, phone: r.phone,
+        vehicleNo: r.vehicleNo, vehicleType: r.vehicleType || ''
+      }))
+    });
+});
+
 app.get('/api/ratings', requireAuth(['owner', 'admin']), (req, res) => {
     const db = getDB();
     const ratedRides = (db.rides || []).filter(r => r.rating || r.feedback || r.status === 'COMPLETED').reverse();
-    res.json({ success: true, rides: ratedRides });
+    const rides = req.auth.role === 'owner'
+      ? ratedRides
+      : ratedRides.map(r => ({
+          id: r.id,
+          customerName: r.customerName,
+          cabType: r.cabType,
+          status: r.status,
+          rating: r.rating,
+          feedback: r.feedback,
+          ratedAt: r.ratedAt,
+          completedAt: r.completedAt
+        }));
+    res.json({ success: true, rides });
 });
 
 

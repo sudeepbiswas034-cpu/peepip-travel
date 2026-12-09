@@ -149,6 +149,17 @@ header{min-height:70px;padding:14px 22px;box-shadow:0 3px 18px #0008}
     <button onclick="openPortalPanel('security')">🔐 सुरक्षा सेटिंग</button>
   </div>
 </div>
+<div id="adminMenuBar" class="portal-menu hidden">
+  <button class="portal-menu-btn" onclick="togglePortalMenu('adminMenu')">☰ 🛡️ Admin मेनू　⋮</button>
+  <div id="adminMenu" class="portal-menu-list">
+    <button onclick="openPortalPanel('adminCustomers')">👥 ग्राहक सूची</button>
+    <button onclick="openPortalPanel('adminRiders')">🏍️ Rider सूची</button>
+    <button onclick="openPortalPanel('adminRatings')">⭐ रेटिंग और प्रतिक्रिया</button>
+    <button onclick="adminShowSection('rates')">💰 किराया दर नियंत्रण</button>
+    <button onclick="adminShowSection('sos')">🚨 SOS अलर्ट</button>
+    <button onclick="adminShowSection('rides')">🚖 लाइव राइड्स</button>
+  </div>
+</div>
 <div id="riderMenuBar" class="portal-menu hidden">
   <button class="portal-menu-btn" onclick="togglePortalMenu('riderMenu')">☰ 🏍️ Rider मेनू　⋮</button>
   <div id="riderMenu" class="portal-menu-list">
@@ -364,6 +375,9 @@ async function openPortalPanel(key) {
     commission:['कमीशन सेटिंग','निश्चित बँटवारा: Owner 30%, Rider 70%, Admin 0%.'],
     upiSettings:['UPI / भुगतान सेटिंग','ग्राहक का भुगतान पहले Owner की UPI ID पर होगा। भुगतान सत्यापन Owner करेगा।'],
     admins:['Admin प्रबंधन','Admin बनाने और हटाने की सुविधा Owner प्रबंधन सेक्शन में उपलब्ध है।'],
+    adminCustomers:['ग्राहक सूची','पंजीकृत ग्राहकों की जानकारी।'],
+    adminRiders:['Rider सूची','Rider की संपर्क और वाहन जानकारी।'],
+    adminRatings:['रेटिंग और प्रतिक्रिया','ग्राहकों की रेटिंग और प्रतिक्रिया।'],
     customers:['ग्राहक प्रबंधन','ग्राहक प्रबंधन।'],
     riders:['Rider प्रबंधन','Rider बनाने और हटाने की सुविधा Owner प्रबंधन सेक्शन में उपलब्ध है।'],
     reports:['रिपोर्ट','राइड और भुगतान रिपोर्ट।'],
@@ -408,6 +422,7 @@ async function openPortalPanel(key) {
   document.getElementById('portalPanel').classList.remove('hidden');
   document.getElementById('ownerMenu').classList.remove('open');
   document.getElementById('riderMenu').classList.remove('open');
+  document.getElementById('adminMenu').classList.remove('open');
   document.getElementById('ridesBox').parentElement.classList.add('hidden');
 
   try {
@@ -461,7 +476,45 @@ async function openPortalPanel(key) {
           portalTable(['प्रकार','Rider','राशि','तारीख','स्थिति / Reference'], withdrawalRows) +
           '<p><small>यहाँ ग्राहक से प्राप्त भुगतान का अलग इतिहास शामिल नहीं है।</small></p>';
       }
-    } else if (myR === 'rider' && ['myUpi','myWithdraw','myHistory'].includes(key)) {
+        } else if (myR === 'admin' && ['adminCustomers','adminRiders','adminRatings'].includes(key)) {
+      const endpoints = {
+        adminCustomers: '/api/admin/customers',
+        adminRiders: '/api/admin/riders',
+        adminRatings: '/api/ratings'
+      };
+      const data = await portalApi(endpoints[key]);
+
+      if (key === 'adminCustomers') {
+        const rows = (data.customers || []).map(c => `<tr>
+          <td style="padding:9px;border-bottom:1px solid #475569">${portalEsc(c.name)}</td>
+          <td style="padding:9px;border-bottom:1px solid #475569">${portalEsc(c.phone)}</td>
+          <td style="padding:9px;border-bottom:1px solid #475569">${portalEsc(c.gmail)}</td>
+        </tr>`);
+        panel.innerHTML = portalTable(['ग्राहक का नाम','मोबाइल','Gmail'], rows);
+      }
+
+      if (key === 'adminRiders') {
+        const rows = (data.riders || []).map(r => `<tr>
+          <td style="padding:9px;border-bottom:1px solid #475569">${portalEsc(r.name)}</td>
+          <td style="padding:9px;border-bottom:1px solid #475569">${portalEsc(r.phone)}</td>
+          <td style="padding:9px;border-bottom:1px solid #475569">${portalEsc(r.gmail)}</td>
+          <td style="padding:9px;border-bottom:1px solid #475569">${portalEsc(r.vehicleNo)}</td>
+          <td style="padding:9px;border-bottom:1px solid #475569">${portalEsc(vehicleTypeNames[r.vehicleType] || r.vehicleType || '—')}</td>
+        </tr>`);
+        panel.innerHTML = portalTable(['Rider नाम','मोबाइल','Gmail','वाहन नंबर','वाहन श्रेणी'], rows);
+      }
+
+      if (key === 'adminRatings') {
+        const rows = (data.rides || []).map(r => `<tr>
+          <td style="padding:9px;border-bottom:1px solid #475569">${portalEsc(r.id)}</td>
+          <td style="padding:9px;border-bottom:1px solid #475569">${portalEsc(r.customerName)}</td>
+          <td style="padding:9px;border-bottom:1px solid #475569">${r.rating ? '⭐ ' + portalEsc(r.rating) + '/5' : '—'}</td>
+          <td style="padding:9px;border-bottom:1px solid #475569">${portalEsc(r.feedback || '—')}</td>
+          <td style="padding:9px;border-bottom:1px solid #475569">${portalDate(r.ratedAt || r.completedAt)}</td>
+        </tr>`);
+        panel.innerHTML = portalTable(['राइड ID','ग्राहक','रेटिंग','प्रतिक्रिया','तारीख'], rows);
+      }
+} else if (myR === 'rider' && ['myUpi','myWithdraw','myHistory'].includes(key)) {
       const data = await portalApi('/api/rider/payment-data');
 
       if (key === 'myUpi') {
@@ -560,12 +613,33 @@ async function openPortalPanel(key) {
   }
 }
 
+
+function adminShowSection(section) {
+  if (myR !== 'admin') return;
+  document.getElementById('portalPanel').classList.add('hidden');
+  const mgr = document.getElementById('mgrSec');
+  const ridesCard = document.getElementById('ridesBox').parentElement;
+  mgr.classList.remove('hidden');
+  ridesCard.classList.add('hidden');
+
+  let target = null;
+  if (section === 'rates') target = document.getElementById('rt_bike');
+  if (section === 'sos') target = document.getElementById('sosBox');
+  if (section === 'rides') {
+    ridesCard.classList.remove('hidden');
+    target = ridesCard;
+  }
+  document.getElementById('adminMenu').classList.remove('open');
+  if (target) setTimeout(() => target.scrollIntoView({behavior:'smooth', block:'center'}), 80);
+}
+
 function openDash() {
     document.getElementById('dashBox').classList.toggle('owner-dashboard', myR === 'owner');
     document.getElementById('loginBox').classList.add('hidden'); document.getElementById('dashBox').classList.remove('hidden');
     document.getElementById('wTag').innerText = myR === 'owner' ? '👑 Sudeep Biswas (sudeepbiswas034@gmail.com) ✅' : 'लॉगिन: ' + myR.toUpperCase() + ' ✅';
     document.getElementById('ownerMenuBar').classList.toggle('hidden', myR !== 'owner');
     document.getElementById('riderMenuBar').classList.toggle('hidden', myR !== 'rider');
+    document.getElementById('adminMenuBar').classList.toggle('hidden', myR !== 'admin');
     document.getElementById('ownerStats').classList.toggle('hidden', myR !== 'owner');
     document.getElementById('ownerGpsCard').classList.toggle('hidden', myR !== 'owner');
     if (myR === 'rider') { document.getElementById('riderWalletCard').classList.remove('hidden'); document.getElementById('riderRouteCard').classList.remove('hidden'); document.getElementById('myHomeRoute').value = localStorage.getItem('rider_home_route') || ''; }
@@ -847,7 +921,7 @@ async function loadAll() {
       ['bike','auto','car','cab','transport'].forEach(k => { const el=document.getElementById('rt_'+k); if(el && document.activeElement!==el) el.value=rd.rates[k]; });
       document.getElementById('sosBox').innerHTML = rd.sosAlerts.length ? rd.sosAlerts.map(s => `<div class="item" style="border-color:#ef4444">🚨 ${s.phone} - <a href="${s.mapLink}" target="_blank" style="color:#facc15">मैप</a></div>`).join('') : '<small style="color:#4ade80">✅ सब सुरक्षित है।</small>';
     }
-    document.getElementById('ridesBox').innerHTML = rd.rides.length ? rd.rides.map(x => `<div class="item"><b>${x.id} [${x.cabType}]</b> • <span style="color:#facc15">${x.status}</span><br><b>${x.pickup} ➔ ${x.drop}</b> <a href="https://google.com{x.lat||20.0999},${x.lng||80.7113}" target="_blank" style="color:#38bdf8;font-size:11px;">[📡 कस्टमर लाइव GPS]</a><br><small>👤 कस्टमर: <b>${x.customerName}</b> (${x.phone}) • समय: ${x.time}</small><br><small>🏍️ राइडर स्टेटस: <b>${x.driverName ? x.driverName + " (ली गई: " + (x.acceptedAt||"") + ")" : "⏳ अभी किसी राइडर ने नहीं ली"}</b></small><br><small>💰 किराया: <b>₹${x.fare}</b> (${x.distance} KM) ${x.split ? "• [Owner: ₹"+x.split.owner+" | Driver: ₹"+x.split.rider+"]" : ""}</small>${(myR==='owner'||myR==='admin')?`<div style="display:flex;gap:6px;margin-top:6px"><input id="km-${x.id}" type="number" placeholder="KM" style="margin:0"><input id="cf-${x.id}" type="number" placeholder="या ₹" style="margin:0"><button class="btn" style="width:auto;padding:0 12px" onclick="setFare('${x.id}')">सेव</button></div>`:''}<div style="margin-top:8px">${(myR==='rider'&&(x.status==='WAITING_OWNER_APPROVAL'||x.status==='FARE_CONFIRMED'))?`<button class="btn btn-g" onclick="rideAct('${x.id}','ACCEPT')">✅ स्वीकार करें</button>`:''}${myR==='rider'&&x.status==='ACCEPTED'?`<input id="pin-${x.id}" placeholder="कस्टमर PIN" style="margin:4px 0"><button class="btn" onclick="rideAct('${x.id}','START')">🚀 शुरू करें</button>`:''}${myR==='rider'&&x.status==='ON_TRIP'?`<button class="btn btn-g" onclick="rideAct('${x.id}','COMPLETE')">🏁 पूरी करें</button>`:''}</div></div>`).join('') : '<small>कोई बुकिंग नहीं।</small>';
+    document.getElementById('ridesBox').innerHTML = rd.rides.length ? rd.rides.map(x => `<div class="item"><b>${x.id} [${x.cabType}]</b> • <span style="color:#facc15">${x.status}</span><br><b>${x.pickup} ➔ ${x.drop}</b> <a href="https://google.com{x.lat||20.0999},${x.lng||80.7113}" target="_blank" style="color:#38bdf8;font-size:11px;">[📡 कस्टमर लाइव GPS]</a><br><small>👤 कस्टमर: <b>${x.customerName}</b> (${x.phone}) • समय: ${x.time}</small><br><small>🏍️ राइडर स्टेटस: <b>${x.driverName ? x.driverName + " (ली गई: " + (x.acceptedAt||"") + ")" : "⏳ अभी किसी राइडर ने नहीं ली"}</b></small><br>${myR === 'admin' ? '' : `<small>💰 किराया: <b>₹${x.fare}</b> (${x.distance} KM) ${x.split ? "• [Owner: ₹"+x.split.owner+" | Driver: ₹"+x.split.rider+"]" : ""}</small>`}${(myR==='owner'||myR==='admin')?`<div style="display:flex;gap:6px;margin-top:6px"><input id="km-${x.id}" type="number" placeholder="KM" style="margin:0"><input id="cf-${x.id}" type="number" placeholder="या ₹" style="margin:0"><button class="btn" style="width:auto;padding:0 12px" onclick="setFare('${x.id}')">सेव</button></div>`:''}<div style="margin-top:8px">${(myR==='rider'&&(x.status==='WAITING_OWNER_APPROVAL'||x.status==='FARE_CONFIRMED'))?`<button class="btn btn-g" onclick="rideAct('${x.id}','ACCEPT')">✅ स्वीकार करें</button>`:''}${myR==='rider'&&x.status==='ACCEPTED'?`<input id="pin-${x.id}" placeholder="कस्टमर PIN" style="margin:4px 0"><button class="btn" onclick="rideAct('${x.id}','START')">🚀 शुरू करें</button>`:''}${myR==='rider'&&x.status==='ON_TRIP'?`<button class="btn btn-g" onclick="rideAct('${x.id}','COMPLETE')">🏁 पूरी करें</button>`:''}</div></div>`).join('') : '<small>कोई बुकिंग नहीं।</small>';
   }
   setInterval(loadAll, 4000);
 </script>
