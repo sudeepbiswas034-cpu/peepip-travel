@@ -319,7 +319,21 @@ async function openTab(t) {
   const ti = document.getElementById('mTitle'), bo = document.getElementById('mBody');
   if (t === 'pay') { const upi = 'upi://pay?pa=' + UPI_ID + '&pn=Peepip%20Travel&cu=INR'; ti.innerText = '💳 Payment'; bo.innerHTML = '<div style="text-align:center"><p>UPI ID: <b>' + UPI_ID + '</b></p><img src="https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=' + encodeURIComponent(upi) + '" style="margin:8px auto;display:block"><a href="' + upi + '" style="background:#5f259f;color:#fff;padding:9px 15px;border-radius:8px;text-decoration:none;font-weight:bold;display:inline-block">📱 UPI ऐप खोलें</a></div>'; }
   else if (t === 'rew') { ti.innerText = '🎁 My Reward (10 Rides = ₹5)'; bo.innerHTML = 'हर <b>10 राइड</b> पूरी होने पर <b>₹5 का रिवॉर्ड अलर्ट</b> मिलेगा'; }
-  else { ti.innerText = 'ℹ️ Peepip Travel'; bo.innerHTML = 'इमरजेंसी: <a href="tel:112"><b>112</b></a> | ईमेल: <b>sudeepbiswas034@gmail.com</b>'; }
+  else if (t === 'help') {
+    ti.innerText = '❓ ग्राहक सहायता केंद्र';
+    bo.innerHTML = '<div style="line-height:2;text-align:left">' +
+      '<p>किसी भी समस्या या सहायता के लिए हमसे संपर्क करें।</p>' +
+      '<p>📧 ईमेल: <a href="mailto:peepiptravel@gmail.com"><b>peepiptravel@gmail.com</b></a></p>' +
+      '<p>📞 मोबाइल: <a href="tel:9183831535"><b>9183831535</b></a></p>' +
+      '</div>';
+  }
+  else if (t === 'safe') {
+    ti.innerText = '🛡️ सुरक्षा सहायता';
+    bo.innerHTML = '<div style="line-height:2;text-align:left">' +
+      '<p>आपातकालीन स्थिति में तुरंत सहायता के लिए कॉल करें।</p>' +
+      '<p>🆘 आपातकालीन नंबर: <a href="tel:112"><b>112</b></a></p>' +
+      '</div>';
+  }
 }
 const forceCustomerLogout = new URLSearchParams(window.location.search).has('logout');
 if (forceCustomerLogout) {
