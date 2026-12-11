@@ -158,83 +158,249 @@ app.get('/api/customer/rides', requireAuth(['customer']), (req, res) => {
   res.json({ success: true, rides });
 });
 
-const resetOtps = {};
+// सुरक्षित पासवर्ड रीसेट OTP
 app.post('/api/auth/send-reset-otp', async (req, res) => {
-  const role = cleanStr(req.body.role || 'customer').toLowerCase();
-  const gmail = cleanStr(req.body.gmail).toLowerCase();
-  if (!gmail || gmail.indexOf('@') === -1) return res.status(400).json({ error: 'कृपया सही Gmail ID डालें' });
+  try {
+    const role = cleanStr(req.body.role || 'customer').toLowerCase();
+    const loginId = cleanStr(req.body.loginId || req.body.gmail).toLowerCase();
 
-  const db = getDB();
-  let exists = false;
-  if (role === 'customer') exists = !!(db.customers || []).find(c => c.gmail === gmail || c.phone === gmail);
-  else if (role === 'owner') exists = (gmail === ((db.owner && db.owner.gmail) || 'sudeepbiswas034@gmail.com').toLowerCase());
-  else if (role === 'admin') exists = !!(db.admins || []).find(a => a.username.toLowerCase() === gmail);
-  else if (role === 'rider') exists = !!(db.riders || []).find(r => r.gmail.toLowerCase() === gmail);
+    if (!loginId) {
+      return res.status(400).json({success:false,error:'Login ID डालें'});
+    }
 
-  if (!exists && role !== 'customer') return res.status(404).json({ error: 'यह Gmail ID इस रोल में रजिस्टर्ड नहीं है' });
+    const db = getDB();
+    let account = null;
+    let destination = '';
 
-  const otp = String(Math.floor(1000 + Math.random() * 9000));
-  resetOtps[role + ':' + gmail] = { otp, exp: Date.now() + 600000 };
+    if (role === 'customer') {
+      account = (db.customers || []).find(
+        x => String(x.gmail || '').toLowerCase() === loginId
+      );
+      destination = account?.gmail || '';
+    } else if (role === 'owner') {
+      const ownerGmail = String(
+        db.owner?.gmail || 'sudeepbiswas034@gmail.com'
+      ).toLowerCase();
 
-  // 1. HTTPS API (Port 443 - Render पर 100% चालू) से Gmail भेजने का प्रयास
-  const brevoKey = process.env.BREVO_API_KEY;
-  if (brevoKey) {
-    try {
-      const r = await fetch('https://brevo.com', {
-        method: 'POST',
-        headers: { 'api-key': brevoKey, 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          sender: { name: 'Peepip Travel Security', email: process.env.GMAIL_USER || 'sudeepbiswas034@gmail.com' },
-          to: [{ email: gmail }],
-          subject: '🔐 Peepip Travel - Password Reset OTP: ' + otp,
-          htmlContent: '<h2>🛵 PPIP TRAVEL</h2><p>आपका पासवर्ड रीसेट OTP है: <b>' + otp + '</b></p>'
-        })
-      });
-      if (r.ok) {
-        return res.json({ success: true, emailSent: true, message: 'आपकी Gmail ID (' + gmail + ') के इनबॉक्स में 4-अंकों का OTP भेज दिया गया है!' });
+      if (loginId === ownerGmail) account = db.owner;
+      destination = account ? ownerGmail : '';
+    } else if (role === 'admin') {
+      account = (db.admins || []).find(
+        x => String(x.username || '').toLowerCase() === loginId
+      );
+      destination = account?.recoveryGmail || '';
+
+      if (account && !destination) {
+        return res.status(400).json({
+          success:false,
+          error:'Admin की Recovery Gmail Owner से दर्ज करवाएँ।'
+        });
       }
-    } catch (e) {}
-  }
+    } else if (role === 'rider') {
+      account = (db.riders || []).find(
+        x => String(x.gmail || '').toLowerCase() === loginId
+      );
+      destination = account?.gmail || '';
+    } else {
+      return res.status(400).json({
+        success:false,error:'गलत खाता प्रकार'
+      });
+    }
 
-  // 2. Gmail SMTP (टाइमआउट सुरक्षा के साथ) + तुरंत इंस्टेंट OTP ताकि कभी न अटके
-  return res.json({
-    success: true,
-    emailSent: false,
-    message: 'आपका सुरक्षित पासवर्ड रीसेट OTP है: ' + otp + ' (इसे नीचे डालकर नया पासवर्ड सेव करें)'
-  });
+    if (!account || account.active === false) {
+      return res.status(404).json({
+        success:false,error:'सक्रिय खाता नहीं मिला। Owner से संपर्क करें।'
+      });
+    }
+
+    if (!destination || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(destination)) {
+      return res.status(400).json({
+        success:false,error:'Recovery Gmail सही नहीं है।'
+      });
+    }
+
+    const apiKey = process.env.BREVO_API_KEY;
+    const sender = process.env.BREVO_SENDER_EMAIL;
+
+    if (!apiKey || !sender) {
+      return res.status(503).json({
+        success:false,
+        error:'ईमेल OTP सेवा सेट नहीं है। Owner से संपर्क करें।'
+      });
+    }
+
+    const otp = String(crypto.randomInt(100000, 1000000));
+
+    const mail = await fetch('https://api.brevo.com/v3/smtp/email', {
+      method:'POST',
+      headers:{
+        'api-key':apiKey,
+        'Content-Type':'application/json',
+        'accept':'application/json'
+      },
+      body:JSON.stringify({
+        sender:{
+          name:'PPIP TRAVEL सुरक्षा',
+          email:sender
+        },
+        to:[{email:destination}],
+        subject:'PPIP TRAVEL - पासवर्ड रीसेट OTP',
+        htmlContent:
+          '<h2>PPIP TRAVEL</h2>' +
+          '<p>आपका पासवर्ड रीसेट OTP:</p>' +
+          '<h1>' + otp + '</h1>' +
+          '<p>यह OTP 10 मिनट में समाप्त हो जाएगा। इसे किसी से साझा न करें।</p>'
+      })
+    });
+
+    console.log('[OTP][BREVO] HTTP:', mail.status,
+      'Accepted:', mail.ok);
+
+    if (!mail.ok) {
+      return res.status(503).json({
+        success:false,
+        error:'Gmail पर OTP नहीं भेजा जा सका।'
+      });
+    }
+
+    if (!db.resetOtps) db.resetOtps = {};
+
+    const accountId = role === 'owner'
+      ? 'OWNER'
+      : String(account.id || '');
+
+    if (!accountId) {
+      return res.status(400).json({
+        success:false,error:'खाते की पहचान उपलब्ध नहीं है।'
+      });
+    }
+
+    db.resetOtps[role + ':' + accountId] = {
+      role:role,
+      accountId:accountId,
+      otpHash:hashPass(otp),
+      expiresAt:Date.now() + 10 * 60 * 1000,
+      attempts:0
+    };
+
+    saveDB(db);
+
+    const masked = destination.replace(
+      /^(.{2}).*(@.*)$/,
+      '$1***$2'
+    );
+
+    return res.json({
+      success:true,
+      message:'6 अंकों का OTP ' + masked + ' पर भेज दिया गया है।'
+    });
+
+  } catch (err) {
+    console.error('Password reset error:', err.message);
+    return res.status(503).json({
+      success:false,
+      error:'OTP सेवा में समस्या है। बाद में प्रयास करें।'
+    });
+  }
 });
 
 app.post('/api/auth/verify-reset-otp', (req, res) => {
   const role = cleanStr(req.body.role || 'customer').toLowerCase();
-  const gmail = cleanStr(req.body.gmail).toLowerCase();
+  const loginId = cleanStr(req.body.loginId || req.body.gmail).toLowerCase();
   const otp = cleanStr(req.body.otp);
   const newPass = String(req.body.newPassword || '');
 
-  const rec = resetOtps[role + ':' + gmail];
-  if (!rec || Date.now() > rec.exp || rec.otp !== otp) {
-    return res.status(400).json({ error: 'गलत या एक्सपायर्ड OTP! कृपया अपनी Gmail में आया सही OTP डालें।' });
+  if (!/^\d{6}$/.test(otp)) {
+    return res.status(400).json({
+      success:false,error:'6 अंकों का OTP डालें।'
+    });
   }
-  if (newPass.length < 4) return res.status(400).json({ error: 'कम से कम 4 अक्षर का नया पासवर्ड रखें' });
+
+  if (newPass.length < 4) {
+    return res.status(400).json({
+      success:false,error:'नया पासवर्ड कम से कम 4 अक्षर का रखें।'
+    });
+  }
 
   const db = getDB();
+  let account = null;
+
   if (role === 'customer') {
-    if (!db.customers) db.customers = [];
-    const c = db.customers.find(x => x.gmail === gmail || x.phone === gmail);
-    if (c) c.passwordHash = hashPass(newPass);
+    account = (db.customers || []).find(
+      x => String(x.gmail || '').toLowerCase() === loginId
+    );
   } else if (role === 'owner') {
-    db.owner.passwordHash = hashPass(newPass);
+    const ownerGmail = String(
+      db.owner?.gmail || 'sudeepbiswas034@gmail.com'
+    ).toLowerCase();
+
+    if (loginId === ownerGmail) account = db.owner;
   } else if (role === 'admin') {
-    const adm = (db.admins || []).find(a => a.username.toLowerCase() === gmail);
-    if (adm) adm.passwordHash = hashPass(newPass);
+    account = (db.admins || []).find(
+      x => String(x.username || '').toLowerCase() === loginId
+    );
   } else if (role === 'rider') {
-    const rdr = (db.riders || []).find(r => r.gmail.toLowerCase() === gmail);
-    if (rdr) rdr.passwordHash = hashPass(newPass);
+    account = (db.riders || []).find(
+      x => String(x.gmail || '').toLowerCase() === loginId
+    );
   }
 
-  delete resetOtps[role + ':' + gmail];
+  if (!account || account.active === false) {
+    return res.status(404).json({
+      success:false,error:'सक्रिय खाता नहीं मिला।'
+    });
+  }
+
+  const accountId = role === 'owner'
+    ? 'OWNER'
+    : String(account.id || '');
+
+  const key = role + ':' + accountId;
+  const rec = db.resetOtps?.[key];
+
+  if (!rec || rec.accountId !== accountId ||
+      Date.now() > rec.expiresAt) {
+    if (rec) {
+      delete db.resetOtps[key];
+      saveDB(db);
+    }
+
+    return res.status(400).json({
+      success:false,
+      error:'OTP गलत है या समाप्त हो गया है। नया OTP मँगाएँ।'
+    });
+  }
+
+  if (rec.attempts >= 5) {
+    delete db.resetOtps[key];
+    saveDB(db);
+
+    return res.status(429).json({
+      success:false,
+      error:'5 गलत प्रयास हो चुके हैं। नया OTP मँगाएँ।'
+    });
+  }
+
+  if (rec.otpHash !== hashPass(otp)) {
+    rec.attempts += 1;
+    saveDB(db);
+
+    return res.status(400).json({
+      success:false,
+      error:'गलत OTP। शेष प्रयास: ' + (5 - rec.attempts)
+    });
+  }
+
+  account.passwordHash = hashPass(newPass);
+  delete db.resetOtps[key];
   saveDB(db);
-  res.json({ success: true, message: 'पासवर्ड 100% सफलतापूर्वक बदल गया है!' });
+
+  return res.json({
+    success:true,
+    message:'पासवर्ड सफलतापूर्वक बदल गया है।'
+  });
 });
+
 
 app.post('/api/login', (req, res) => {
   if (!checkRateLimit(req.ip)) return res.status(429).json({ error: 'सुरक्षा लॉक: 5 मिनट बाद प्रयास करें' });
