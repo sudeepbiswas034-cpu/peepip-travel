@@ -728,6 +728,8 @@ app.get('/api/control/dashboard', requireAuth(['owner', 'admin', 'rider']), (req
         id: r.id,
         cabType: r.cabType,
         status: r.status,
+        distance: r.distance,
+        fare: r.fare,
         pickup: r.pickup,
         drop: r.drop,
         customerName: r.customerName,
