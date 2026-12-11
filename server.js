@@ -253,8 +253,22 @@ app.post('/api/auth/send-reset-otp', async (req, res) => {
       })
     });
 
+    let brevoError = '';
+    if (!mail.ok) {
+      try {
+        const details = await mail.json();
+        brevoError = JSON.stringify({
+          code: details.code || '',
+          message: details.message || ''
+        });
+      } catch {
+        brevoError = 'Brevo error response could not be read';
+      }
+    }
+
     console.log('[OTP][BREVO] HTTP:', mail.status,
-      'Accepted:', mail.ok);
+      'Accepted:', mail.ok,
+      !mail.ok ? 'Details: ' + brevoError : '');
 
     if (!mail.ok) {
       return res.status(503).json({
