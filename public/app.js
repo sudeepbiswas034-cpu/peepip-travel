@@ -15,7 +15,7 @@ function showTab(t) {
 
 function triggerOtp(u) {
   pendingUser = u;
-  savedOtp = String(Math.floor(1000 + Math.random() * 9000));
+  savedOtp = String(Math.floor(100000 + Math.random() * 900000));
   document.getElementById('otpArea').style.display = 'block';
   document.getElementById('otpMsg').innerText = '📩 ' + u.name + ' जी (' + u.phone + '), आपका सुरक्षा OTP है: ' + savedOtp;
 }
