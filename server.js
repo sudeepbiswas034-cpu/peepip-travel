@@ -43,6 +43,34 @@ const SALT = 'PEEPIPTRAVEL_CG_ULTRA_SECURE_2026';
 const hashPass = (pw) => crypto.createHmac('sha256', SALT).update(String(pw)).digest('hex');
 const cleanStr = (s) => String(s || '').replace(/[<>]/g, '').trim();
 
+async function calculateRoadDistanceKm(pickupLat, pickupLng, dropLat, dropLng) {
+  const coords = [pickupLat, pickupLng, dropLat, dropLng].map(Number);
+  if (!coords.every(Number.isFinite)) throw new Error('GPS coordinates अमान्य हैं।');
+
+  const [pLat, pLng, dLat, dLng] = coords;
+  if (Math.abs(pLat) > 90 || Math.abs(dLat) > 90 ||
+      Math.abs(pLng) > 180 || Math.abs(dLng) > 180) {
+    throw new Error('GPS coordinates सीमा से बाहर हैं।');
+  }
+
+  const url = 'https://router.project-osrm.org/route/v1/driving/' +
+    pLng + ',' + pLat + ';' + dLng + ',' + dLat +
+    '?overview=false&alternatives=false';
+
+  const response = await fetch(url, { signal: AbortSignal.timeout(12000) });
+  if (!response.ok) throw new Error('Road route service उपलब्ध नहीं है।');
+
+  const data = await response.json();
+  if (data.code !== 'Ok' || !data.routes || !data.routes.length) {
+    throw new Error('Pickup से Drop तक सड़क का रास्ता नहीं मिला।');
+  }
+
+  const km = Number(data.routes[0].distance) / 1000;
+  if (!Number.isFinite(km) || km <= 0) throw new Error('सड़क की दूरी अमान्य है।');
+  return Number(km.toFixed(1));
+}
+
+
 const DATA_DIR = path.join(__dirname, 'data');
 if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
 const DB_PATH = path.join(DATA_DIR, 'secure_db.json');
@@ -688,19 +716,75 @@ app.post('/api/owner/withdrawal-requests/:id/mark-paid', requireAuth(['owner']),
 });
 // ===== END RIDER PAYMENT APIs =====
 
-app.post('/api/rides', requireAuth(['customer']), (req, res) => {
-  const { pickup, drop, cabType, lat, lng } = req.body;
-  const customerName = req.auth.user.name, phone = req.auth.user.phone;
-  if (!pickup || !drop || !phone) return res.status(400).json({ error: 'सभी जानकारी भरें' });
-  const ride = {
-    id: 'RIDE-' + Math.floor(1000 + Math.random() * 9000), customerName: cleanStr(customerName) || 'यात्री',
-    phone: cleanStr(phone), pickup: cleanStr(pickup), drop: cleanStr(drop), cabType: cleanStr(cabType || 'bike').toUpperCase(),
-    distance: 0, fare: 0, fareSetByAdmin: false, pin: Math.floor(1000 + Math.random() * 9000).toString(),
-    status: 'WAITING_OWNER_APPROVAL', driverName: null, vehicleNo: null, lat, lng, clientIp: req.ip, createdAt: new Date().toISOString(), time: new Date().toLocaleTimeString('hi-IN')
-  };
-  const db = getDB(); db.rides.unshift(ride); saveDB(db); const { pin, ...customerRide } = ride;
-  res.json({ success: true, ride: customerRide });
-});
+app.post('/api/rides', requireAuth(['customer']), async (req, res) => {
+  try {
+    const { pickup, drop, cabType, pickupLat, pickupLng, dropLat, dropLng, seats } = req.body;
+    const customerName = req.auth.user.name;
+    const phone = req.auth.user.phone;
+
+    if (!pickup || !drop || !phone) {
+      return res.status(400).json({ success: false, error: 'सभी जानकारी भरें।' });
+    }
+
+    const rawCoords = [pickupLat, pickupLng, dropLat, dropLng];
+    if (rawCoords.some(v => v === null || v === undefined || v === '')) {
+      return res.status(400).json({ success: false, error: 'Pickup और Drop दोनों GPS लोकेशन चुनें।' });
+    }
+
+    const vehicle = String(cabType || 'bike').toLowerCase();
+    if (!['bike', 'auto', 'car', 'transport', 'parcel'].includes(vehicle)) {
+      return res.status(400).json({ success: false, error: 'वाहन का प्रकार सही चुनें।' });
+    }
+
+    const distance = await calculateRoadDistanceKm(pickupLat, pickupLng, dropLat, dropLng);
+    const seatCount = vehicle === 'auto'
+      ? Math.max(1, Math.min(3, Math.floor(Number(seats) || 1)))
+      : 1;
+    const fare = calculatePeepipFare(vehicle, distance, seatCount);
+
+    if (!Number.isFinite(fare) || fare <= 0) {
+      return res.status(400).json({ success: false, error: 'किराया निर्धारित नहीं हो सका।' });
+    }
+
+    const ride = {
+      id: 'RIDE-' + Math.floor(1000 + Math.random() * 9000),
+      customerName: cleanStr(customerName) || 'यात्री',
+      phone: cleanStr(phone),
+      pickup: cleanStr(pickup),
+      drop: cleanStr(drop),
+      cabType: vehicle.toUpperCase(),
+      distance,
+      fare,
+      seats: seatCount,
+      fareSetByAdmin: false,
+      pin: Math.floor(1000 + Math.random() * 9000).toString(),
+      status: 'WAITING_OWNER_APPROVAL',
+      driverName: null,
+      vehicleNo: null,
+      lat: Number(pickupLat),
+      lng: Number(pickupLng),
+      pickupLat: Number(pickupLat),
+      pickupLng: Number(pickupLng),
+      dropLat: Number(dropLat),
+      dropLng: Number(dropLng),
+      clientIp: req.ip,
+      createdAt: new Date().toISOString(),
+      time: new Date().toLocaleTimeString('hi-IN')
+    };
+
+    const db = getDB();
+    db.rides.unshift(ride);
+    saveDB(db);
+    const { pin, ...customerRide } = ride;
+    res.json({ success: true, ride: customerRide });
+  } catch (error) {
+    console.error('Ride booking route error:', error.message);
+    res.status(503).json({
+      success: false,
+      error: error.message || 'दूरी की गणना नहीं हो सकी। कृपया दोबारा कोशिश करें।'
+    });
+  }
+});;
 app.get('/api/control/dashboard', requireAuth(['owner', 'admin', 'rider']), (req, res) => {
   const db = getDB();
   const role = req.auth.role;

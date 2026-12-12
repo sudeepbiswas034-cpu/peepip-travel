@@ -102,6 +102,11 @@
         function setUserLocation(lat, lng, label) {
             currentLat = lat;
             currentLng = lng;
+            window.peepipDropLat = null;
+            window.peepipDropLng = null;
+            window.lastCalculatedKm = 0;
+            window.peepipPickupLat = lat;
+            window.peepipPickupLng = lng;
             if (!userMarker) {
                 userMarker = L.marker([lat, lng], { icon: blueIcon, draggable: true }).addTo(map).bindPopup('<b>' + label + '</b>');
                 userMarker.on('dragend', function(e) {
@@ -185,6 +190,10 @@
 
         // Route & Fare Update Function
         async function calculateRouteTo(dLat, dLng, placeName) {
+            window.peepipDropLat = null;
+            window.peepipDropLng = null;
+            window.lastCalculatedKm = 0;
+
             const dInput = document.getElementById('drop');
             if (dInput && placeName) dInput.value = placeName;
 
@@ -215,6 +224,8 @@
                 const mins = Math.max(1, Math.round(route.duration / 60));
                 if (!Number.isFinite(km) || km <= 0) throw new Error('Invalid distance');
 
+                window.peepipDropLat = dLat;
+                window.peepipDropLng = dLng;
                 const latlngs = route.geometry.coordinates.map(c => [c[1], c[0]]);
                 window.lastCalculatedKm = km;
 
@@ -249,6 +260,8 @@
                 dropMarker.setPopupContent('सड़क का रास्ता नहीं मिला। कृपया दूसरी जगह चुनें।').openPopup();
             }
         }
+        window.peepipCalculateRouteTo = calculateRouteTo;
+
         window.bookFromMapTap = function() {
             const btn = document.getElementById('bookBtn');
             if (btn) {

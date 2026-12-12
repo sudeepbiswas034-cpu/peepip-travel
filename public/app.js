@@ -142,7 +142,14 @@ function renderDropItems(arr) {
 function selectDropPlace(name, dLat, dLng) {
   document.getElementById('drop').value = name.replace(/^[^\w\u0900-\u097F]+/, '').trim();
   document.getElementById('dropScrollBox').style.display = 'none';
+  window.peepipDropLat = dLat;
+  window.peepipDropLng = dLng;
   setOsmMap(dLat, dLng);
+  if (typeof window.peepipCalculateRouteTo === 'function') {
+    window.peepipCalculateRouteTo(dLat, dLng, document.getElementById('drop').value);
+  } else {
+    window.lastCalculatedKm = 0;
+  }
 }
 function setOsmMap(lt, lg) {
   const d = 0.014, bbox = (lg - d).toFixed(4) + '%2C' + (lt - d).toFixed(4) + '%2C' + (lg + d).toFixed(4) + '%2C' + (lt + d).toFixed(4);
@@ -156,7 +163,7 @@ async function resolveAddress(lt, lg, tag) {
   const pIn = document.getElementById('pickup'); if (pIn && document.activeElement !== pIn) pIn.value = place;
   document.getElementById('gpsTxt').innerText = '📍 [' + tag + (userIp ? ' | IP:' + userIp : '') + '] ' + place;
 }
-async function detectIpAndGps(force) {
+async function detectCustomerAddress(force) {
   try { const r = await fetch('/api/my-ip'); const d = await r.json(); if (d && d.ip) userIp = d.ip; } catch(e) {}
   if (navigator.geolocation) navigator.geolocation.getCurrentPosition(p => resolveAddress(p.coords.latitude, p.coords.longitude, 'Exact GPS'), () => resolveAddress(lat, lng, 'CG Live'), { enableHighAccuracy: true });
   else resolveAddress(lat, lng, 'CG Live');
@@ -176,7 +183,7 @@ function logoutCustomer() {
 function openApp(u) {
   curUser = u; document.getElementById('gateBox').style.display = 'none'; document.getElementById('appBox').style.display = 'block';
   document.getElementById('hamBtn').style.display = 'inline'; document.getElementById('dUser').innerText = '👤 ' + u.name + ' (' + u.phone + ')';
-  detectIpAndGps(false);
+  detectCustomerAddress(false);
     const savedRideId = localStorage.getItem('ppt_customer_ride_id');
     if (savedRideId) {
       rId = savedRideId;
@@ -285,6 +292,24 @@ async function bookNow() {
     alert('कृपया ड्रॉप लोकेशन चुनें');
     return;
   }
+
+  const pickupLat = Number(window.peepipPickupLat ?? lat);
+  const pickupLng = Number(window.peepipPickupLng ?? lng);
+  const dropLat = Number(window.peepipDropLat);
+  const dropLng = Number(window.peepipDropLng);
+
+  if (
+    !Number.isFinite(pickupLat) || Math.abs(pickupLat) > 90 ||
+    !Number.isFinite(pickupLng) || Math.abs(pickupLng) > 180 ||
+    !Number.isFinite(dropLat) || Math.abs(dropLat) > 90 ||
+    !Number.isFinite(dropLng) || Math.abs(dropLng) > 180 ||
+    !Number.isFinite(Number(window.lastCalculatedKm)) ||
+    Number(window.lastCalculatedKm) <= 0
+  ) {
+    alert('कृपया पहले अपनी GPS लोकेशन लें और Drop चुनकर सड़क की दूरी निकलने दें।');
+    return;
+  }
+
   const btn = document.getElementById('bookBtn');
   btn.disabled = true;
   try {
@@ -295,7 +320,13 @@ async function bookNow() {
         customerName: curUser.name,
         phone: curUser.phone,
         pickup: document.getElementById('pickup').value,
-        drop, cabType: vType, lat, lng
+        drop,
+        cabType: vType,
+        pickupLat: Number(window.peepipPickupLat ?? lat),
+        pickupLng: Number(window.peepipPickupLng ?? lng),
+        dropLat: Number(window.peepipDropLat),
+        dropLng: Number(window.peepipDropLng),
+        seats: Number(window.selectedAutoSeats || 1)
       })
     });
     const d = await r.json();
