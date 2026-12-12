@@ -750,14 +750,6 @@ function updateOwnerRiderMap(rides) {
   const canvas = document.getElementById('ownerRiderMapCanvas');
   if (myR !== 'owner' || !canvas || !window.L) return;
 
-  if (!ownerRiderMap) {
-    ownerRiderMap = L.map(canvas).setView([20.0999, 80.7113], 9);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 19,
-      attribution: '&copy; OpenStreetMap contributors'
-    }).addTo(ownerRiderMap);
-  }
-
   const active = (rides || []).filter(r =>
     ['ACCEPTED', 'ON_TRIP'].includes(r.status) &&
     r.riderLat !== undefined && r.riderLat !== null && r.riderLat !== '' &&
@@ -767,6 +759,30 @@ function updateOwnerRiderMap(rides) {
     Number(r.riderLat) >= -90 && Number(r.riderLat) <= 90 &&
     Number(r.riderLng) >= -180 && Number(r.riderLng) <= 180
   );
+
+  if (!active.length) {
+    if (ownerRiderMap) {
+      Object.keys(ownerRiderMarkers).forEach(id => {
+        ownerRiderMap.removeLayer(ownerRiderMarkers[id]);
+        delete ownerRiderMarkers[id];
+      });
+      ownerRiderMap._ownerCentered = false;
+    }
+    canvas.style.display = 'none';
+    if (status) status.textContent = 'अभी किसी सक्रिय राइडर की GPS लोकेशन उपलब्ध नहीं है।';
+    return;
+  }
+
+  canvas.style.display = '';
+  if (!ownerRiderMap) {
+    ownerRiderMap = L.map(canvas).setView(
+      [Number(active[0].riderLat), Number(active[0].riderLng)], 13
+    );
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(ownerRiderMap);
+  }
 
   const currentIds = new Set(active.map(r => String(r.id)));
 
@@ -921,7 +937,7 @@ async function loadAll() {
       ['bike','auto','car','cab','transport'].forEach(k => { const el=document.getElementById('rt_'+k); if(el && document.activeElement!==el) el.value=rd.rates[k]; });
       document.getElementById('sosBox').innerHTML = rd.sosAlerts.length ? rd.sosAlerts.map(s => `<div class="item" style="border-color:#ef4444">🚨 ${s.phone} - <a href="${s.mapLink}" target="_blank" style="color:#facc15">मैप</a></div>`).join('') : '<small style="color:#4ade80">✅ सब सुरक्षित है।</small>';
     }
-    document.getElementById('ridesBox').innerHTML = rd.rides.length ? rd.rides.map(x => `<div class="item"><b>${x.id} [${x.cabType}]</b> • <span style="color:#facc15">${x.status}</span><br><b>${x.pickup} ➔ ${x.drop}</b> <a href="https://google.com{x.lat||20.0999},${x.lng||80.7113}" target="_blank" style="color:#38bdf8;font-size:11px;">[📡 कस्टमर लाइव GPS]</a><br><small>👤 कस्टमर: <b>${x.customerName}</b> (${x.phone}) • समय: ${x.time}</small><br><small>🏍️ राइडर स्टेटस: <b>${x.driverName ? x.driverName + " (ली गई: " + (x.acceptedAt||"") + ")" : "⏳ अभी किसी राइडर ने नहीं ली"}</b></small><br><small>💰 किराया: <b>₹${x.fare}</b> (${x.distance} KM) ${x.split ? "• [Owner: ₹"+x.split.owner+" | Driver: ₹"+x.split.rider+"]" : ""}</small>${(myR==='owner'||myR==='admin')?`<div style="display:flex;gap:6px;margin-top:6px"><input id="km-${x.id}" type="number" placeholder="KM" style="margin:0"><input id="cf-${x.id}" type="number" placeholder="या ₹" style="margin:0"><button class="btn" style="width:auto;padding:0 12px" onclick="setFare('${x.id}')">सेव</button></div>`:''}<div style="margin-top:8px">${(myR==='rider'&&(x.status==='WAITING_OWNER_APPROVAL'||x.status==='FARE_CONFIRMED'))?`<button class="btn btn-g" onclick="rideAct('${x.id}','ACCEPT')">✅ स्वीकार करें</button>`:''}${myR==='rider'&&x.status==='ACCEPTED'?`<input id="pin-${x.id}" placeholder="कस्टमर PIN" style="margin:4px 0"><button class="btn" onclick="rideAct('${x.id}','START')">🚀 शुरू करें</button>`:''}${myR==='rider'&&x.status==='ON_TRIP'?`<button class="btn btn-g" onclick="rideAct('${x.id}','COMPLETE')">🏁 पूरी करें</button>`:''}</div></div>`).join('') : '<small>कोई बुकिंग नहीं।</small>';
+    document.getElementById('ridesBox').innerHTML = rd.rides.length ? rd.rides.map(x => `<div class="item"><b>${x.id} [${x.cabType}]</b> • <span style="color:#facc15">${x.status}</span><br><b>${x.pickup} ➔ ${x.drop}</b> ${(x.lat !== undefined && x.lat !== null && x.lat !== '' && x.lng !== undefined && x.lng !== null && x.lng !== '' && Number.isFinite(Number(x.lat)) && Number.isFinite(Number(x.lng)) && Number(x.lat) >= -90 && Number(x.lat) <= 90 && Number(x.lng) >= -180 && Number(x.lng) <= 180) ? `<a href="https://www.google.com/maps?q=${Number(x.lat)},${Number(x.lng)}" target="_blank" rel="noopener" style="color:#38bdf8;font-size:11px;">[📍 कस्टमर Pickup Map]</a>` : ''}<br><small>👤 कस्टमर: <b>${x.customerName}</b> (${x.phone}) • समय: ${x.time}</small><br><small>🏍️ राइडर स्टेटस: <b>${x.driverName ? x.driverName + " (ली गई: " + (x.acceptedAt||"") + ")" : "⏳ अभी किसी राइडर ने नहीं ली"}</b></small><br><small>💰 किराया: <b>₹${x.fare}</b> (${x.distance} KM) ${x.split ? "• [Owner: ₹"+x.split.owner+" | Driver: ₹"+x.split.rider+"]" : ""}</small>${(myR==='owner'||myR==='admin')?`<div style="display:flex;gap:6px;margin-top:6px"><input id="km-${x.id}" type="number" placeholder="KM" style="margin:0"><input id="cf-${x.id}" type="number" placeholder="या ₹" style="margin:0"><button class="btn" style="width:auto;padding:0 12px" onclick="setFare('${x.id}')">सेव</button></div>`:''}<div style="margin-top:8px">${(myR==='rider'&&(x.status==='WAITING_OWNER_APPROVAL'||x.status==='FARE_CONFIRMED'))?`<button class="btn btn-g" onclick="rideAct('${x.id}','ACCEPT')">✅ स्वीकार करें</button>`:''}${myR==='rider'&&x.status==='ACCEPTED'?`<input id="pin-${x.id}" placeholder="कस्टमर PIN" style="margin:4px 0"><button class="btn" onclick="rideAct('${x.id}','START')">🚀 शुरू करें</button>`:''}${myR==='rider'&&x.status==='ON_TRIP'?`<button class="btn btn-g" onclick="rideAct('${x.id}','COMPLETE')">🏁 पूरी करें</button>`:''}</div></div>`).join('') : '<small>कोई बुकिंग नहीं।</small>';
   }
   setInterval(loadAll, 4000);
 </script>
