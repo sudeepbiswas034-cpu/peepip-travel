@@ -149,7 +149,8 @@ function makeToken(role, userObj) {
 }
 function requireAuth(roles) {
   return (req, res, next) => {
-    const sess = activeTokens[req.headers['x-auth-token']];
+    const token = req.headers['x-auth-token'] || String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
+    const sess = activeTokens[token];
     if (!sess || Date.now() > sess.exp || !roles.includes(sess.role)) return res.status(403).json({ error: 'अनधिकृत एक्सेस' });
     req.auth = sess; next();
   };
