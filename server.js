@@ -1121,8 +1121,12 @@ app.post('/api/owner/rides/:id/verify-payment', requireAuth(['owner']), (req, re
   const db = getDB();
   const ride = (db.rides || []).find(r => r.id === req.params.id);
   if (!ride) return res.status(404).json({ error: 'राइड नहीं मिली।' });
+  if (ride.status !== 'COMPLETED') return res.status(400).json({ error: 'राइड पूरी होने के बाद ही भुगतान सत्यापित होगा।' });
   if (ride.paymentStatus === 'PAID') return res.status(409).json({ error: 'भुगतान पहले ही सत्यापित है।' });
   if (ride.paymentStatus !== 'PAYMENT_PENDING') return res.status(400).json({ error: 'पहले Customer भुगतान अनुरोध करे।' });
+  if (reference !== cleanStr(ride.customerPaymentReference)) {
+    return res.status(400).json({ error: 'Reference ID ग्राहक की जमा की गई ID से मेल नहीं खाती।' });
+  }
   ride.paymentStatus = 'PAID';
   ride.paymentReference = reference;
   ride.paymentVerifiedAt = new Date().toISOString();
@@ -1140,14 +1144,31 @@ app.post('/api/rides/:id/pay', requireAuth(['customer']), (req, res) => {
     if (ride.phone !== req.auth.user.phone) {
         return res.status(403).json({ success: false, error: 'आप इस राइड का भुगतान नहीं कर सकते।' });
     }
+    if (ride.status !== 'COMPLETED') {
+        return res.status(400).json({ success: false, error: 'भुगतान केवल राइड पूरी होने के बाद कर सकते हैं।' });
+    }
+    if (!(Number(ride.fare) > 0)) {
+        return res.status(400).json({ success: false, error: 'अंतिम किराया उपलब्ध नहीं है।' });
+    }
+    if (ride.paymentStatus === 'PAID') {
+        return res.status(409).json({ success: false, error: 'भुगतान पहले ही सत्यापित है।' });
+    }
+    if (ride.paymentStatus === 'PAYMENT_PENDING') {
+        return res.status(409).json({ success: false, error: 'भुगतान संदर्भ Owner की जाँच के लिए पहले ही जमा है।' });
+    }
     if (String(req.body.paymentMode || 'UPI').toUpperCase() !== 'UPI') {
-        return res.status(400).json({ success: false, error: 'केवल Online UPI भुगतान उपलब्ध है।' });
+        return res.status(400).json({ success: false, error: 'केवल UPI भुगतान उपलब्ध है।' });
+    }
+    const reference = cleanStr(req.body.reference);
+    if (!reference || reference.length > 100) {
+        return res.status(400).json({ success: false, error: 'UPI Transaction Reference ID दर्ज करें।' });
     }
     ride.paymentMode = 'UPI';
+    ride.customerPaymentReference = reference;
     ride.paymentStatus = 'PAYMENT_PENDING';
     ride.paymentInitiatedAt = new Date().toISOString();
     saveDB(db);
-    res.json({ success: true, message: 'UPI भुगतान शुरू करें। भुगतान की पुष्टि Owner द्वारा जाँच के बाद होगी।', ride });
+    res.json({ success: true, message: 'Transaction ID जमा हुई। Owner की जाँच बाकी है।' });
 });
 
 app.post('/api/rides/:id/action', requireAuth(['owner', 'admin', 'rider']), (req, res) => {

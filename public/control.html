@@ -689,6 +689,28 @@ function openDash() {
     const r = await fetch('/api/rides/'+id+'/set-fare', { method:'POST', headers:{'Content-Type':'application/json','x-auth-token':tok}, body:JSON.stringify({km:document.getElementById('km-'+id).value, customFare:document.getElementById('cf-'+id).value}) });
     const d = await r.json(); if (d.success) { alert('✅ किराया भेज दिया गया!'); loadAll(); }
   }
+  async function verifyCustomerPayment(id, submittedReference) {
+    const reference = prompt(
+      'ग्राहक की UPI Reference ID मिलाएँ। सही होने पर वही ID दर्ज करके पुष्टि करें:',
+      submittedReference || ''
+    );
+    if (reference === null || !reference.trim()) return;
+    if (reference.trim() !== String(submittedReference || '').trim()) {
+      return alert('Reference ID ग्राहक की जमा की गई ID से मेल नहीं खाती।');
+    }
+    if (!confirm('क्या आपने अपने बैंक/UPI खाते में यह भुगतान वास्तव में प्राप्त होने की पुष्टि कर ली है?')) return;
+
+    const r = await fetch('/api/owner/rides/' + encodeURIComponent(id) + '/verify-payment', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json','x-auth-token':tok},
+      body: JSON.stringify({reference: reference.trim()})
+    });
+    const d = await r.json();
+    if (!r.ok || !d.success) return alert(d.error || 'भुगतान सत्यापित नहीं हुआ।');
+    alert('✅ भुगतान सत्यापित हो गया।');
+    loadAll();
+  }
+
   async function rideAct(id, action) {
     const p = document.getElementById('pin-'+id);
     const r = await fetch('/api/rides/'+id+'/action', { method:'POST', headers:{'Content-Type':'application/json','x-auth-token':tok}, body:JSON.stringify({action, pin:p?p.value:''}) });
@@ -866,6 +888,9 @@ function renderOwnerRecentRides(items) {
       ${portalEsc(x.pickup)} ➜ ${portalEsc(x.drop)}<br>
       <small>ग्राहक: ${portalEsc(x.customerName)} • Rider: ${portalEsc(x.driverName || '—')}</small><br>
       <small>किराया: ${portalMoney(x.fare)} • भुगतान: ${portalEsc(x.paymentStatus || '—')}</small><br>
+      ${x.customerPaymentReference ? '<small>ग्राहक UPI Reference ID: <b>' + portalEsc(x.customerPaymentReference) + '</b></small><br>' : ''}
+      ${x.paymentStatus === 'PAYMENT_PENDING' && x.customerPaymentReference ? '<button class="btn" type="button" style="width:auto;margin:8px 0;padding:8px 14px" onclick="verifyCustomerPayment(\'' + portalEsc(x.id) + '\', \'' + portalEsc(x.customerPaymentReference) + '\')">✅ भुगतान Verify करें</button>' : ''}
+      ${x.paymentStatus === 'PAID' ? '<small style="color:#16a34a;font-weight:bold">✅ भुगतान Verified</small><br>' : ''}
       <small>समय: ${portalEsc(x.completedTime || x.time || '—')}</small>
     </div>`).join('') : '<small>अभी राइड हिस्ट्री उपलब्ध नहीं है।</small>';
 }

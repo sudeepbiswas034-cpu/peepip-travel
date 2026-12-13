@@ -202,6 +202,8 @@ function escapeRideText(v) {
 function renderCustomerRide(ride) {
   const box = document.getElementById('rideStatus');
   if (!box || !ride) return;
+  const paymentReferenceDraft =
+    document.getElementById('customerPaymentReference')?.value || '';
 
   const labels = {
     WAITING_OWNER_APPROVAL: '⏳ बुकिंग भेज दी गई है — मंजूरी का इंतज़ार',
@@ -234,11 +236,66 @@ function renderCustomerRide(ride) {
     html += '<small>यात्रा शुरू करते समय यह OTP Driver को बताएँ।</small>';
   }
 
+  if (ride.status === 'COMPLETED') {
+    const fare = Number(ride.fare);
+    if (ride.paymentStatus === 'PAID') {
+      html += '<div style="margin-top:14px;padding:12px;background:#dcfce7;color:#166534;border-radius:10px;font-weight:bold">✅ आपका भुगतान Owner द्वारा सत्यापित हो गया है।</div>';
+    } else if (ride.paymentStatus === 'PAYMENT_PENDING') {
+      html += '<div style="margin-top:14px;padding:12px;background:#fef3c7;border-radius:10px;color:#92400e"><b>⏳ भुगतान Reference जमा है।</b><br>Owner द्वारा जाँच बाकी है।<br>Reference ID: <b>' +
+        escapeRideText(ride.customerPaymentReference || '') + '</b></div>';
+    } else if (Number.isFinite(fare) && fare > 0) {
+      const upi = 'upi://pay?pa=' + encodeURIComponent(UPI_ID) +
+        '&pn=Peepip%20Travel&am=' + encodeURIComponent(fare.toFixed(2)) +
+        '&cu=INR&tn=' + encodeURIComponent('Ride ' + ride.id);
+      const qr = 'https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=' +
+        encodeURIComponent(upi);
+      html += '<div style="margin-top:14px;padding:12px;background:#fff;border:1px solid #cbd5e1;border-radius:12px;color:#111827">';
+      html += '<div style="font-size:20px;font-weight:900">अंतिम किराया: ₹' + fare.toFixed(2) + '</div>';
+      html += '<div style="margin-top:8px">UPI ID: <b>' + escapeRideText(UPI_ID) + '</b></div>';
+      html += '<img src="' + qr + '" alt="UPI Payment QR" style="width:220px;max-width:100%;display:block;margin:12px auto">';
+      html += '<a href="' + escapeRideText(upi) + '" style="display:inline-block;background:#5f259f;color:white;padding:11px 18px;border-radius:8px;text-decoration:none;font-weight:bold">📱 Google Pay / PhonePe से भुगतान करें</a>';
+      html += '<p style="font-size:13px;margin:12px 0 6px">भुगतान करने के बाद UPI Transaction ID / UTR दर्ज करें:</p>';
+      html += '<input id="customerPaymentReference" type="text" maxlength="100" placeholder="Transaction ID / UTR" value="' +
+        escapeRideText(paymentReferenceDraft) +
+        '" style="width:100%;padding:12px;border:1px solid #94a3b8;border-radius:8px;box-sizing:border-box">';
+      html += '<button type="button" class="btn" style="margin-top:10px;width:100%" onclick="submitCustomerPayment(\'' +
+        escapeRideText(ride.id) + '\')">भुगतान Reference जमा करें</button>';
+      html += '<small style="display:block;margin-top:8px;color:#b91c1c">भुगतान आपके बैंक/UPI ऐप में सफल होने के बाद ही Reference जमा करें।</small>';
+      html += '</div>';
+    } else {
+      html += '<div style="margin-top:12px;color:#b91c1c">अंतिम किराया उपलब्ध नहीं है। कृपया Owner से संपर्क करें।</div>';
+    }
+  }
+
   if (pending) {
     html += '<button class="btn" style="margin-top:12px;background:#dc2626;color:white" onclick="cancelMyRide()">राइड कैंसिल करें</button>';
   }
   html += '</div>';
   box.innerHTML = html;
+}
+
+async function submitCustomerPayment(id) {
+  const field = document.getElementById('customerPaymentReference');
+  const reference = field ? field.value.trim() : '';
+  if (!reference) return alert('UPI Transaction ID / UTR दर्ज करें।');
+  if (!confirm('क्या आपने UPI ऐप में भुगतान सफल होने की पुष्टि कर ली है?')) return;
+
+  try {
+    const r = await fetch('/api/rides/' + encodeURIComponent(id) + '/pay', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-auth-token': authToken
+      },
+      body: JSON.stringify({ paymentMode: 'UPI', reference })
+    });
+    const d = await r.json();
+    if (!r.ok || !d.success) return alert(d.error || 'भुगतान Reference जमा नहीं हुई।');
+    alert(d.message || 'भुगतान Reference जमा हो गई। Owner की जाँच बाकी है।');
+    await pollCustomerRide(id);
+  } catch (e) {
+    alert('नेटवर्क समस्या। कृपया दोबारा कोशिश करें।');
+  }
 }
 
 async function pollCustomerRide(id) {
@@ -251,7 +308,8 @@ async function pollCustomerRide(id) {
     if (!r.ok || !d.success) return;
     renderCustomerRide(d.ride);
 
-    if (['CANCELLED', 'COMPLETED'].includes(d.ride.status)) {
+    if (d.ride.status === 'CANCELLED' ||
+        (d.ride.status === 'COMPLETED' && d.ride.paymentStatus === 'PAID')) {
       clearTimeout(ridePollTimer);
       localStorage.removeItem('ppt_customer_ride_id');
       return;
