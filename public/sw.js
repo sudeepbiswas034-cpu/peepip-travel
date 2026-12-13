@@ -1,4 +1,4 @@
-const CACHE_NAME = 'peepip-travel-v1';
+const CACHE_NAME = 'peepip-travel-v2';
 
 const APP_FILES = [
   '/customer.html',
@@ -8,7 +8,9 @@ const APP_FILES = [
   '/leaflet.css',
   '/leaflet.js',
   '/logo.svg',
-  '/manifest.json'
+  '/manifest.json',
+  '/peepip-icon-192.png',
+  '/peepip-icon-512.png'
 ];
 
 self.addEventListener('install', event => {
