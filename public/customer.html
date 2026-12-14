@@ -86,6 +86,66 @@ body{background:#f2f6fa;color:#17364b;padding-bottom:82px}
 .customer-bottom-nav button.active{color:#159b68}
 @media(min-width:700px){.map-shell{width:calc(100% - 40px);margin-left:20px}.customer-welcome,.customer-id-card,.map-heading{margin-left:20px;margin-right:20px}.sheet{margin-left:20px;margin-right:20px}.sheet .v-card{display:inline-flex;width:calc(50% - 6px);margin-right:4px}}
 
+
+/* PPIP TRAVEL - Reference Screen Design */
+:root{--pb:#073d82;--pg:#08b85a;--pi:#10233f}
+body{background:#f4f7fb;color:var(--pi);padding-bottom:88px}
+.top{background:linear-gradient(110deg,#073777,#0755a6);color:#fff;min-height:76px;padding:12px 16px}
+.top .sos{background:#fff;color:#0750a0;border-radius:50%;width:38px;height:38px;padding:0;font-size:0}
+.top .sos:after{content:"♧";font-size:22px}
+#appBox{max-width:600px;margin:auto;background:#f5f8fc;min-height:calc(100vh - 76px)}
+.customer-welcome{margin:12px 14px 0;padding:15px 16px;border:1px solid #d5e5f6;border-radius:18px;background:linear-gradient(115deg,#edf5ff,#dcecff);color:#102d54}
+#customerGreeting{font-size:19px!important;color:#142d4e}
+.customer-id-card{margin:0 14px 12px;padding:12px 14px;border:1px solid #c9def5;border-radius:18px;background:#edf5ff}
+.customer-id-card small{color:#526b89}.customer-id-card strong{font-size:16px;color:#092f68}
+.customer-id-card .status{background:#08ad58;color:white}
+.pp-banner{height:142px;margin:12px 14px;border-radius:17px;overflow:hidden;position:relative;background:linear-gradient(100deg,#e4f1ff,#b9dcff 60%,#eaf6ff);display:flex;align-items:center;padding:16px}
+.pp-banner:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#e8f3ff 0%,#e8f3ffdd 45%,transparent 100%),url('https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1000&q=80') center/cover}
+.pp-banner h2{position:relative;z-index:1;margin:0;color:#082e68;font-size:25px;line-height:1.25;font-weight:950}
+.pp-banner small{position:relative;z-index:1;display:block;margin-top:5px;color:#1c4f83;font-weight:700}
+.sheet{margin:10px 14px 16px;padding:12px;background:#073e83;border-radius:20px;color:#fff}
+.sheet .section-title{color:#fff;font-size:17px;margin:5px 4px 9px}
+#pickup,#drop{height:62px;margin:0 0 8px;border:1px solid #dce7f3;border-radius:15px;background-color:#fff;color:#10233f;padding-left:48px;font-size:15px}
+#pickup{background-image:radial-gradient(circle,#079b70 0 8px,transparent 9px);background-position:18px center}
+#drop{background-image:radial-gradient(circle,#f07816 0 8px,transparent 9px);background-position:18px center}
+#bookBtn{height:58px;background:#08b85a;color:white;border-radius:15px;font-size:18px}
+.vehicle-title{margin:12px 14px 8px;color:#0a3976;font-size:17px;font-weight:900}
+.vehicle-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:0 14px 12px}
+.vehicle-grid .v-card{min-height:116px;margin:0;padding:9px 4px;display:flex;flex-direction:column;justify-content:center;gap:5px;text-align:center;background:#fff;border:1px solid #dce5ef;border-radius:17px;color:#10233f}
+.vehicle-grid .v-card b{font-size:14px}.vehicle-grid .v-card span{font-size:13px;color:#173b65;font-weight:800}
+.vehicle-grid .v-card:before{font-size:34px;line-height:1.15}
+.vehicle-grid .v-card:nth-child(1):before{content:"🏍️"}
+.vehicle-grid .v-card:nth-child(2):before{content:"🛺"}
+.vehicle-grid .v-card:nth-child(3):before{content:"🚗"}
+.vehicle-grid .v-card:nth-child(4):before{content:"🚕"}
+.vehicle-grid .v-card:nth-child(5):before{content:"🚚"}
+.vehicle-grid .v-card.active{border:2px solid #0877dc;background:#edf6ff}
+#rideScreen{display:none;padding-bottom:18px}
+.ride-head{background:linear-gradient(110deg,#073777,#0755a6);color:#fff;padding:16px 18px;display:flex;align-items:center;justify-content:space-between;font-size:22px;font-weight:900}
+.ride-head button{border:1px solid #ffffff77;background:#ffffff18;color:#fff;border-radius:22px;padding:8px 13px;font-weight:800}
+#rideScreen .ride-confirm{margin:12px 14px;padding:15px;border:2px solid #59c989;border-radius:17px;background:#e7f9ed;color:#102b21;font-weight:800}
+#rideScreen .map-heading{margin:10px 14px 7px}
+#rideScreen .map-shell{width:calc(100% - 28px);height:310px;min-height:260px;margin:0 14px;border-radius:18px}
+#rideScreen .sheet{margin:10px 14px;background:#fff;color:#10233f}
+#rideScreen .sheet .section-title{color:#10233f}
+#rideStatus>div{background:#fff!important;border:0!important;padding:10px!important;color:#10233f!important;text-align:left!important}
+.driver-panel{margin:10px 14px;padding:13px;border:1px solid #e0e8f0;border-radius:18px;background:#fff;display:none}
+.driver-name{font-size:19px;font-weight:900;color:#142b4b}
+.driver-sub{font-size:12px;color:#64748b}
+.driver-actions{display:flex;gap:8px}.driver-actions a{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;background:#eef5ff;color:#0754a6;border-radius:50%;width:48px;height:48px;font-size:21px}
+.driver-meta{display:flex;justify-content:space-between;gap:10px;border-top:1px solid #e6edf4;margin-top:12px;padding-top:12px;font-weight:800}
+.ride-timeline{display:flex;justify-content:space-between;gap:4px;margin:18px 16px 6px;text-align:center;font-size:11px;font-weight:800}
+.ride-timeline span{flex:1;padding-top:20px;position:relative}
+.ride-timeline span:before{content:"●";position:absolute;top:0;left:calc(50% - 8px);font-size:17px;color:#cbd5e1}
+.help-strip{margin:12px 14px;padding:14px;border-radius:18px;background:#e3f0ff;display:flex;align-items:center;justify-content:space-between;gap:8px;color:#102d54}
+.help-strip a{color:#102d54;font-weight:800;text-decoration:none;font-size:12px}
+.help-strip button{border:0;border-radius:22px;background:#0754b0;color:white;padding:10px 14px;font-weight:800}
+.customer-bottom-nav{padding:8px 4px calc(8px + env(safe-area-inset-bottom));border-radius:18px 18px 0 0}
+.customer-bottom-nav button{font-size:11px;color:#152c4e}
+.customer-bottom-nav button span{font-size:22px}
+.customer-bottom-nav button.active{color:#0754b0;border-bottom:3px solid #0754b0}
+@media(max-width:380px){.vehicle-grid .v-card{min-height:105px}.pp-banner h2{font-size:22px}}
+
 </style>
 
 
@@ -213,62 +273,128 @@ body{background:#f2f6fa;color:#17364b;padding-bottom:82px}
 
 <div id="appBox" style="display:none">
   <section class="customer-welcome">
-    <div style="color:#c9deeb;font-size:12px">पीपिप ट्रैवल में आपका स्वागत है</div>
-    <div id="customerGreeting" style="font-size:23px;font-weight:900;margin-top:4px">नमस्कार 👋</div>
-    <div style="font-size:13px;color:#e2eef5;margin-top:5px">आप कहाँ जाना चाहते हैं?</div>
+    <div id="customerGreeting">नमस्कार, ग्राहक जी 👋</div>
+    <div style="font-size:13px;color:#526b89;margin-top:4px">आपका सफर, हमारी ज़िम्मेदारी</div>
   </section>
   <section class="customer-id-card">
     <div><small>आपकी स्थायी ग्राहक आईडी</small><strong id="customerPermanentId">आईडी लोड हो रही है...</strong></div>
-    <span class="status">● सक्रिय खाता</span>
+    <span class="status">● सक्रिय</span>
   </section>
-  <div class="map-heading"><span>लाइव मैप</span><small>अपनी लोकेशन और रास्ता देखें</small></div>
-  <div class="map-shell">
-    <div id="peepipLeafletMap" style="width:100%;height:100%;position:absolute;top:0;left:0;z-index:1"></div>
-    <button type="button" class="gps-button" onclick="detectIpAndGps(true)">🎯 मेरी लोकेशन</button>
-    <div id="gpsTxt" style="position:absolute;bottom:6px;left:8px;right:8px;background:#102d46ed;color:white;padding:7px 10px;border-radius:9px;font-size:11px;text-align:center;z-index:20">📡 GPS लोकेशन लोड हो रही है...</div>
-  </div>
-  <div class="sheet">
-    <div class="section-title">अपनी यात्रा तय करें</div>
-    <input id="pickup" placeholder="वर्तमान लोकेशन लोड हो रही है...">
-    <input id="drop" onfocus="if(!this.value.trim())openDropList()" placeholder="कहाँ जाना है? यहाँ जगह खोजें">
-    <div id="dropScrollBox" class="drop-list"></div>
-    <div class="section-title" style="margin-top:12px">अपनी सवारी चुनें</div>
-    <div class="v-card active" onclick="selV('bike','बाइक',this)"><b>🏍️ बाइक · 1 सीट</b><span>चुनें</span></div>
-    <div class="v-card" onclick="selV('auto','ऑटो',this)"><b>🛺 ऑटो · 3 सीट</b><span>चुनें</span></div>
-    <div class="v-card" onclick="selV('car','कार',this)"><b>🚗 कार · 4 सीट</b><span>चुनें</span></div>
-    <div class="v-card" onclick="selV('cab','कैब · 4 सीट',this)"><b>🚕 कैब</b><span>चुनें</span></div>
-    <div class="v-card" onclick="selV('transport','परिवहन / पार्सल',this)"><b>🚚 परिवहन / पार्सल</b><span>चुनें</span></div>
-    <button id="bookBtn" class="btn btn-y" onclick="bookNow()">बाइक बुक करें</button>
+  <section id="homeScreen">
+    <div class="pp-banner"><div><h2>सुरक्षित यात्रा<br>सुखद अनुभव...</h2><small>PPIP TRAVEL के साथ आपका सफर आसान</small></div></div>
+    <div class="sheet">
+      <div class="section-title">📍 कहाँ से चलना है?</div>
+      <input id="pickup" placeholder="वर्तमान लोकेशन लोड हो रही है...">
+      <div class="section-title">📍 कहाँ जाना है?</div>
+      <input id="drop" onfocus="if(!this.value.trim())openDropList()" oninput="filterDropList(this.value)" placeholder="जैसे: रायपुर, दुर्ग">
+      <div id="dropScrollBox" class="drop-list"></div>
+      <button id="bookBtn" class="btn btn-y" onclick="bookNow()">⌕ बुकिंग शुरू करें</button>
+    </div>
+    <div class="vehicle-title">🚘 अपनी सवारी चुनें</div>
+    <div class="vehicle-grid">
+      <div class="v-card active" onclick="selV('bike','बाइक',this)"><b>बाइक</b><span>₹6/किमी</span></div>
+      <div class="v-card" onclick="selV('auto','ऑटो',this)"><b>ऑटो</b><span>₹10/किमी</span></div>
+      <div class="v-card" onclick="selV('car','कार',this)"><b>कार</b><span>₹14/किमी</span></div>
+      <div class="v-card" onclick="selV('cab','कैब',this)"><b>कैब</b><span>₹18/किमी</span></div>
+      <div class="v-card" onclick="selV('transport','परिवहन',this)"><b>परिवहन</b><span>₹25/किमी</span></div>
+    </div>
+    <section class="customer-id-card" style="display:block">
+      <div style="font-weight:900;color:#9a6b00">👑 मेरा PPIP ग्राहक कार्ड</div>
+      <strong id="customerCardId" style="display:block;font-size:21px;margin:6px 0">आईडी लोड हो रही है...</strong>
+      <small>ग्राहक की स्थायी आईडी</small>
+    </section>
+  </section>
+  <section id="rideScreen">
+    <div class="ride-head"><span>‹ &nbsp; मेरी राइड</span><button type="button" onclick="customerNav('rides',this)">राइड इतिहास</button></div>
+    <div class="ride-confirm" id="rideConfirm">आपकी राइड की जानकारी यहाँ दिखाई देगी।</div>
+    <div class="map-heading"><span>लाइव राइड मैप</span><small>यात्रा का रास्ता</small></div>
+    <div class="map-shell">
+      <div id="peepipLeafletMap" style="width:100%;height:100%;position:absolute;top:0;left:0;z-index:1"></div>
+      <button type="button" class="gps-button" onclick="detectCustomerAddress(true)">🎯 मेरी लोकेशन</button>
+      <div id="gpsTxt" style="position:absolute;bottom:6px;left:8px;right:8px;background:#102d46ed;color:white;padding:7px 10px;border-radius:9px;font-size:11px;text-align:center;z-index:20">📡 GPS लोकेशन लोड हो रही है...</div>
+    </div>
+    <div class="driver-panel" id="driverPanel">
+      <div style="display:flex;align-items:center;gap:12px">
+        <div style="width:70px;height:70px;border-radius:50%;background:#e7f0fa;display:flex;align-items:center;justify-content:center;font-size:36px">👨🏻</div>
+        <div style="flex:1"><div class="driver-sub">राइडर का नाम</div><div class="driver-name" id="rideDriverName">जानकारी की प्रतीक्षा</div><div style="font-size:13px">⭐ रेटिंग उपलब्ध होने पर दिखेगी</div></div>
+        <div class="driver-actions"><a id="rideCall" href="#" aria-label="कॉल">☎</a><a id="rideMessage" href="#" aria-label="संदेश">▤</a></div>
+      </div>
+      <div class="driver-meta"><div>🛵 वाहन नंबर<br><span id="rideVehicleNo">आवंटन बाकी</span></div><div>◷ आगमन समय<br><span id="rideEta">जानकारी उपलब्ध नहीं</span></div></div>
+    </div>
+    <div class="ride-timeline"><span>बुकिंग<br>सफल</span><span>राइडर<br>रवाना हुआ</span><span>रास्ते में</span><span>गंतव्य पर<br>पहुँचे</span></div>
     <div id="rideStatus"></div>
-  </div>
+    <div class="help-strip"><div><b>🎧 हेल्पडेस्क संपर्क</b><br><a href="mailto:peepiptravel@gmail.com">✉ peepiptravel@gmail.com</a><br><a href="tel:9183831535">☎ +91 9183831535</a></div><button onclick="customerNav('help',this)">सहायता लें</button></div>
+  </section>
   <nav class="customer-bottom-nav">
     <button class="active" onclick="customerNav('home',this)"><span>⌂</span>होम</button>
-    <button onclick="customerNav('rides',this)"><span>🛺</span>मेरी राइड</button>
-    <button onclick="customerNav('pay',this)"><span>₹</span>भुगतान</button>
+    <button onclick="customerNav('rides',this)"><span>🚘</span>मेरी राइड</button>
+    <button onclick="customerNav('pay',this)"><span>▣</span>वॉलेट</button>
     <button onclick="customerNav('help',this)"><span>☏</span>सहायता</button>
-    <button onclick="customerNav('profile',this)"><span>♙</span>प्रोफाइल</button>
+    <button onclick="customerNav('profile',this)"><span>♟</span>प्रोफाइल</button>
   </nav>
 </div>
 <script src="/app.js?v=logout-fix-2"></script>
 <script>
-window.customerNav = function(tab, el) {
-  document.querySelectorAll('.customer-bottom-nav button').forEach(b => b.classList.remove('active'));
-  if (el) el.classList.add('active');
-  if (tab === 'home') { document.getElementById('mModal').style.display='none'; window.scrollTo({top:0,behavior:'smooth'}); }
-  else if (tab === 'rides') { document.getElementById('mModal').style.display='none'; document.getElementById('rideStatus').scrollIntoView({behavior:'smooth',block:'center'}); }
-  else if (tab === 'profile') {
-    const u = JSON.parse(localStorage.getItem('ppt_u') || '{}');
-    document.getElementById('mTitle').innerText = '👤 मेरी प्रोफाइल';
-    document.getElementById('mBody').innerHTML = '<p><b>नाम:</b> '+(u.name||'')+'</p><p><b>मोबाइल:</b> '+(u.phone||'')+'</p><p><b>ग्राहक आईडी:</b> '+(u.id||'जानकारी उपलब्ध नहीं')+'</p>';
+function ppSetCustomerInfo(u){
+  if(!u)return;
+  const id=u.id||'आईडी उपलब्ध नहीं';
+  const g=document.getElementById('customerGreeting');
+  if(g)g.textContent='नमस्कार, '+(u.name||'ग्राहक')+' जी 👋';
+  ['customerPermanentId','customerCardId'].forEach(k=>{
+    const e=document.getElementById(k);if(e)e.textContent=id;
+  });
+}
+window.customerNav=function(tab,el){
+  document.querySelectorAll('.customer-bottom-nav button').forEach(b=>b.classList.remove('active'));
+  if(el&&el.closest('.customer-bottom-nav'))el.classList.add('active');
+  const home=document.getElementById('homeScreen'),rides=document.getElementById('rideScreen');
+  if(tab==='home'){
+    home.style.display='block';rides.style.display='none';
+    window.scrollTo({top:0,behavior:'smooth'});
+    setTimeout(()=>{if(window.peepipMap?.invalidateSize)window.peepipMap.invalidateSize();if(window.map?.invalidateSize)window.map.invalidateSize();},250);
+  }else if(tab==='rides'){
+    home.style.display='none';rides.style.display='block';
+    window.scrollTo({top:0,behavior:'smooth'});
+    setTimeout(()=>{if(window.peepipMap?.invalidateSize)window.peepipMap.invalidateSize();if(window.map?.invalidateSize)window.map.invalidateSize();},300);
+  }else if(tab==='profile'){
+    const u=JSON.parse(localStorage.getItem('ppt_u')||'{}');
+    document.getElementById('mTitle').textContent='👤 मेरी प्रोफाइल';
+    document.getElementById('mBody').textContent='नाम: '+(u.name||'')+' | मोबाइल: '+(u.phone||'')+' | ग्राहक आईडी: '+(u.id||'जानकारी उपलब्ध नहीं');
     document.getElementById('mModal').style.display='block';
-  } else if (typeof openTab === 'function') openTab(tab);
+  }else if(typeof openTab==='function')openTab(tab);
 };
-const _ppipOpenApp = window.openApp;
-if (typeof _ppipOpenApp === 'function') window.openApp = function(u) {
-  _ppipOpenApp(u);
-  document.getElementById('customerGreeting').innerText = 'नमस्कार, '+(u.name||'ग्राहक')+' जी 👋';
-  document.getElementById('customerPermanentId').innerText = u.id || 'आईडी उपलब्ध नहीं';
+const _ppipOpenApp=window.openApp;
+if(typeof _ppipOpenApp==='function')window.openApp=function(u){
+  _ppipOpenApp(u);ppSetCustomerInfo(u);
 };
+const _ppipRenderRide=window.renderCustomerRide;
+if(typeof _ppipRenderRide==='function')window.renderCustomerRide=function(ride){
+  _ppipRenderRide(ride);
+  const c=document.getElementById('rideConfirm');
+  const labels={
+    WAITING_OWNER_APPROVAL:'बुकिंग भेज दी गई है। स्वीकृति की प्रतीक्षा है।',
+    FARE_CONFIRMED:'किराया तय हो गया है। राइडर की प्रतीक्षा है।',
+    ACCEPTED:'आपकी राइड बुक हो चुकी है!',
+    ON_TRIP:'आपकी यात्रा जारी है।',
+    COMPLETED:'आपकी यात्रा पूरी हो गई है।',
+    CANCELLED:'यह राइड रद्द हो गई है।'
+  };
+  if(c)c.textContent=(labels[ride.status]||'राइड की स्थिति')+' राइड आईडी: '+(ride.id||'');
+  const panel=document.getElementById('driverPanel');
+  const has=!!(ride.driverName||ride.driverPhone||ride.vehicleNo);
+  if(panel)panel.style.display=has?'block':'none';
+  const put=(id,value)=>{const e=document.getElementById(id);if(e)e.textContent=value||'जानकारी उपलब्ध नहीं';};
+  put('rideDriverName',ride.driverName||'राइडर आवंटित होने की प्रतीक्षा');
+  put('rideVehicleNo',ride.vehicleNo||ride.cabType||'आवंटन बाकी');
+  put('rideEta',ride.eta||ride.estimatedArrival||'जानकारी उपलब्ध नहीं');
+  const call=document.getElementById('rideCall'),msg=document.getElementById('rideMessage');
+  if(call)call.href=ride.driverPhone?'tel:'+ride.driverPhone:'#';
+  if(msg)msg.href=ride.driverPhone?'sms:'+ride.driverPhone:'#';
+  if(localStorage.getItem('ppt_customer_ride_id'))window.customerNav('rides',document.querySelectorAll('.customer-bottom-nav button')[1]);
+};
+window.addEventListener('load',()=>{
+  try{ppSetCustomerInfo(JSON.parse(localStorage.getItem('ppt_u')||'null'));}catch(e){}
+});
 </script>
 
 <script src="/live_leaflet_map.js?v=1796497730"></script>
