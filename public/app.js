@@ -441,3 +441,23 @@ if (forceCustomerLogout) {
     localStorage.removeItem('ppt_token');
   }
 }
+
+// पुराने लॉगिन में भी सर्वर से स्थायी ग्राहक आईडी प्राप्त करें।
+(async function refreshPermanentCustomerId() {
+  if (!authToken || !curUser) return;
+  try {
+    const response = await fetch('/api/customer/me', {
+      headers: { 'x-auth-token': authToken }
+    });
+    if (!response.ok) return;
+    const data = await response.json();
+    if (data.success && data.customer) {
+      curUser = data.customer;
+      localStorage.setItem('ppt_u', JSON.stringify(data.customer));
+      if (typeof openApp === 'function') openApp(data.customer);
+    }
+  } catch (error) {
+    console.error('ग्राहक आईडी लोड नहीं हुई:', error);
+  }
+})();
+

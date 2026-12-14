@@ -165,8 +165,10 @@ app.post('/api/customer/register', (req, res) => {
   const db = getDB(); if (!db.customers) db.customers = [];
   const ex = db.customers.find(c => c.phone === phone || c.gmail === gmail);
   if (ex) return res.status(409).json({ success: false, error: 'यह मोबाइल या Gmail पहले से रजिस्टर है। Login करें।' });
-  db.customers.push({ id: 'CUST-' + crypto.randomUUID(), name, phone, gmail, passwordHash: hashPass(password), ip: req.ip, active: true, createdAt: new Date().toISOString() });
-  saveDB(db); res.json({ success: true, customer: { name, phone, gmail } });
+  const customer = { id: 'CUST-' + crypto.randomUUID(), name, phone, gmail, passwordHash: hashPass(password), ip: req.ip, active: true, createdAt: new Date().toISOString() };
+  db.customers.push(customer);
+  saveDB(db);
+  res.json({ success: true, customer: { id: customer.id, name, phone, gmail } });
 });
 
 app.post('/api/customer/login-pass', (req, res) => {
@@ -176,9 +178,26 @@ app.post('/api/customer/login-pass', (req, res) => {
   if (!found) { recordFail(req.ip); return res.status(401).json({ error: 'गलत Login ID या Password' }); }
   recordSuccessfulLogin(db, 'customer');
   saveDB(db);
-  res.json({ success: true, token: makeToken('customer', { id: found.id, name: found.name, phone: found.phone, gmail: found.gmail }), customer: { name: found.name, phone: found.phone, gmail: found.gmail } });
+  res.json({ success: true, token: makeToken('customer', { id: found.id, name: found.name, phone: found.phone, gmail: found.gmail }), customer: { id: found.id, name: found.name, phone: found.phone, gmail: found.gmail } });
 });
 
+
+app.get('/api/customer/me', requireAuth(['customer']), (req, res) => {
+  const db = getDB();
+  const found = (db.customers || []).find(c =>
+    c.id === req.auth.user.id && c.active !== false
+  );
+  if (!found) return res.status(404).json({ error: 'ग्राहक खाता नहीं मिला' });
+  res.json({
+    success: true,
+    customer: {
+      id: found.id,
+      name: found.name,
+      phone: found.phone,
+      gmail: found.gmail
+    }
+  });
+});
 
 app.get('/api/customer/rides', requireAuth(['customer']), (req, res) => {
   const db = getDB();
