@@ -1,0 +1,210 @@
+<!DOCTYPE html><html lang="hi"><head><meta charset="UTF-8"><link rel="manifest" href="/manifest.json"><meta name="theme-color" content="#facc15"><link rel="icon" href="/logo.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/logo.svg"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>Peepip Travel | पीपिप ट्रैवल – Online Ride & Parcel Booking Chhattisgarh</title><style>
+*{box-sizing:border-box;font-family:sans-serif}body{margin:0;background:#f1f5f9;padding-bottom:30px}
+.top{background:#facc15;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:100;box-shadow:0 2px 6px rgba(0,0,0,0.1)}
+.sos{background:#dc2626;color:#fff;border:none;padding:6px 12px;border-radius:16px;font-weight:bold}
+.card{max-width:440px;margin:20px auto;background:#fff;border:2px solid #facc15;border-radius:20px;padding:20px 16px;text-align:center;box-shadow:0 8px 20px rgba(0,0,0,0.08)}
+input{width:100%;padding:12px;border:1.5px solid #cbd5e1;border-radius:12px;font-size:14px;font-weight:600;margin-bottom:9px;outline:none}
+.btn{width:100%;background:#0f172a;color:#facc15;border:none;padding:13px;border-radius:12px;font-size:15px;font-weight:800;cursor:pointer}
+.btn-y{background:#facc15;color:#0f172a;font-size:16px;font-weight:900}
+.sheet{max-width:520px;margin:-10px auto 0;background:#fff;border-radius:20px 20px 0 0;padding:16px;position:relative;z-index:30}
+.v-card{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border:1.5px solid #e2e8f0;border-radius:12px;margin-bottom:8px;cursor:pointer}
+.v-card.active{border:2px solid #0f172a;background:#fefce8}
+.drop-list{max-height:165px;overflow-y:auto;border:1.5px solid #facc15;border-radius:12px;background:#fff;margin-bottom:10px;display:none;box-shadow:0 4px 12px rgba(0,0,0,0.12)}
+.drop-item{padding:10px 12px;border-bottom:1px solid #f1f5f9;font-size:13px;font-weight:600;cursor:pointer;display:flex;justify-content:space-between}
+
+/* Google Maps inspired pickup and drop search UI */
+#pickup,#drop{
+  height:50px;
+  padding:0 14px 0 44px;
+  margin:0 0 8px;
+  border:1px solid #dadce0;
+  border-radius:10px;
+  background-color:#f8f9fa;
+  color:#202124;
+  font-size:15px;
+  font-weight:500;
+  box-shadow:none;
+  transition:border-color .2s,background .2s;
+}
+#pickup{
+  background-image:radial-gradient(circle,#1a73e8 0 6px,transparent 7px);
+  background-repeat:no-repeat;
+  background-position:17px center;
+}
+#drop{
+  background-image:radial-gradient(circle,#ea4335 0 6px,transparent 7px);
+  background-repeat:no-repeat;
+  background-position:17px center;
+}
+#pickup:focus,#drop:focus{
+  background-color:#fff;
+  border:2px solid #1a73e8;
+  outline:none;
+}
+.drop-list{
+  max-height:230px;
+  overflow-y:auto;
+  border:1px solid #dadce0;
+  border-radius:10px;
+  background:#fff;
+  margin:-3px 0 10px;
+  box-shadow:0 4px 12px rgba(60,64,67,.18);
+}
+.drop-item{
+  min-height:52px;
+  padding:10px 14px;
+  border-bottom:1px solid #f1f3f4;
+  color:#202124;
+  font-size:14px;
+  font-weight:500;
+}
+
+</style>
+
+
+
+<link rel="stylesheet" href="/leaflet.css" />
+<script src="/leaflet.js"></script>
+
+<!-- PEEPIP_GOOGLE_SEO_V1 -->
+<meta name="description" content="Peepip Travel (पीपिप ट्रैवल) - Chhattisgarh mein online bike, auto, car, transport aur parcel booking service. Book your ride easily.">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<link rel="canonical" href="https://peepip-travel.onrender.com/customer.html">
+<meta name="author" content="Peepip Travel">
+<meta name="application-name" content="Peepip Travel">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Peepip Travel | पीपिप ट्रैवल">
+<meta property="og:description" content="Book bike, auto, car rides and parcel transport in Chhattisgarh with Peepip Travel.">
+<meta property="og:url" content="https://peepip-travel.onrender.com/customer.html">
+<meta property="og:site_name" content="Peepip Travel">
+<meta property="og:image" content="https://peepip-travel.onrender.com/peepip-icon-512.png">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "TravelAgency",
+  "name": "Peepip Travel",
+  "alternateName": "पीपिप ट्रैवल",
+  "url": "https://peepip-travel.onrender.com/customer.html",
+  "logo": "https://peepip-travel.onrender.com/peepip-icon-512.png",
+  "description": "Online bike, auto, car ride booking and parcel transport service in Chhattisgarh, India.",
+  "areaServed": {
+    "@type": "State",
+    "name": "Chhattisgarh"
+  },
+  "availableLanguage": ["Hindi", "English"]
+}
+</script>
+<!-- END PEEPIP_GOOGLE_SEO_V1 -->
+
+</head><body>
+<div id="sideDrawer" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.65);z-index:9999" onclick="this.style.display='none'">
+  <div style="width:260px;height:100%;background:#0f172a;color:#fff;padding:18px" onclick="event.stopPropagation()">
+    <b style="color:#facc15;font-size:18px">🛵 PPIP TRAVEL</b><hr style="border-color:#334155">
+    <div id="dUser" style="color:#38bdf8;font-size:13px;margin-bottom:12px"></div>
+    <div onclick="openTab('pay')" style="padding:11px;background:#1e293b;border-radius:8px;margin-bottom:6px">💳 Payment</div>
+    <div onclick="openTab('rides')" style="padding:11px;background:#1e293b;border-radius:8px;margin-bottom:6px">🚖 My Rides</div>
+    <div onclick="openTab('safe')" style="padding:11px;background:#1e293b;border-radius:8px;margin-bottom:6px">🛡️ Safety</div>
+    <div onclick="openTab('rew')" style="padding:11px;background:#1e293b;border-radius:8px;margin-bottom:6px">🎁 My Reward (10 Rides = ₹5)</div>
+    <div onclick="openTab('help')" style="padding:11px;background:#1e293b;border-radius:8px;margin-bottom:6px">❓ Help</div>
+    <div onclick="sessionStorage.clear();location.reload()" style="padding:11px;background:#7f1d1d;border-radius:8px;margin-top:12px">🚪 लॉगआउट</div>
+  </div>
+</div>
+<div id="mModal" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.65);z-index:10000;padding:16px" onclick="this.style.display='none'">
+  <div style="max-width:440px;margin:40px auto;background:#fff;border-radius:16px;padding:16px" onclick="event.stopPropagation()"><b id="mTitle"></b><hr><div id="mBody"></div></div>
+</div>
+<div class="top">
+  <div style="font-weight:900;font-size:18px;display:flex;align-items:center;gap:8px">
+    <span id="hamBtn" onclick="document.getElementById('sideDrawer').style.display='block'" style="display:none;font-size:22px;cursor:pointer">☰</span>
+    <span style="background:#0f172a;color:#facc15;padding:2px 8px;border-radius:6px">P</span> पीपिप ट्रैवल
+  </div>
+  <div style="display:flex;align-items:center;gap:8px;position:relative">
+    <button class="sos" onclick="triggerSOS()">🆘 SOS</button>
+    <button onclick="const m=document.getElementById('dotM');m.style.display=m.style.display==='block'?'none':'block'" style="background:#0f172a;color:#facc15;border:none;width:32px;height:32px;border-radius:50%;font-weight:bold">⋮</button>
+    <div id="dotM" style="display:none;position:absolute;top:38px;right:0;background:#fff;border:1px solid #cbd5e1;border-radius:10px;width:180px;box-shadow:0 4px 12px rgba(0,0,0,0.2)">
+      <a href="/control.html?role=owner" style="display:block;padding:10px;color:#0f172a;text-decoration:none;font-weight:bold;font-size:13px">👑 Owner लॉगिन</a>
+      <a href="/control.html?role=admin" style="display:block;padding:10px;color:#0f172a;text-decoration:none;font-weight:bold;font-size:13px">🛡️ Admin लॉगिन</a>
+      <a href="/control.html?role=rider" style="display:block;padding:10px;color:#0f172a;text-decoration:none;font-weight:bold;font-size:13px">🏍️ Rider लॉगिन</a>
+<button type="button" onclick="logoutCustomer()" style="width:100%;padding:11px;border:0;border-top:1px solid #ddd;background:#fee2e2;color:#b91c1c;text-align:left;font-weight:bold">🚪 Customer Logout</button>
+    </div>
+  </div>
+</div>
+<div id="gateBox" style="padding:0 14px"><div class="card">
+  <div style="width:56px;height:56px;background:#0f172a;color:#facc15;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:900;margin:0 auto 8px">P</div>
+  <h2 style="margin:0 0 12px;font-size:20px">पीपिप ट्रैवल कस्टमर पोर्टल</h2>
+
+  <div style="display:flex;gap:6px;margin-bottom:14px">
+    <button id="tabLogin" type="button" onclick="showTab('login')" style="flex:1;padding:10px;border:none;border-radius:10px;background:#0f172a;color:#facc15;font-weight:bold;cursor:pointer">🔑 यूज़र लॉगिन</button>
+    <button id="tabReg" type="button" onclick="showTab('reg')" style="flex:1;padding:10px;border:none;border-radius:10px;background:#e2e8f0;color:#0f172a;font-weight:bold;cursor:pointer">📝 नया यूज़र जोड़ें</button>
+  </div>
+
+  <div id="loginHelpdesk" style="margin-top:14px;padding:12px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;text-align:left">
+    <b style="color:#0f172a">❓ ग्राहक सहायता केंद्र</b>
+    <p style="margin:8px 0">लॉगिन या खाते से जुड़ी समस्या के लिए संपर्क करें।</p>
+    <p style="margin:6px 0">📧 ईमेल: <a href="mailto:peepiptravel@gmail.com">peepiptravel@gmail.com</a></p>
+    <p style="margin:6px 0">📞 मोबाइल: <a href="tel:9183831535">9183831535</a></p>
+    <p style="margin:6px 0">🆘 आपातकालीन सहायता: <a href="tel:112">112</a></p>
+  </div>
+
+  <div id="loginBox">
+    <input id="lId" placeholder="मोबाइल नंबर या Gmail ID डालें">
+    <input id="lPass" type="password" placeholder="अपना पासवर्ड डालें">
+    <button type="button" class="btn" onclick="loginUser()">🔐 लॉगिन करें और आगे बढ़ें</button>
+    <div style="margin-top:12px;text-align:right"><a href="javascript:void(0)" onclick="openCustForget()" style="color:#dc2626;font-size:13px;font-weight:bold;text-decoration:none">🔑 पासवर्ड भूल गए? (Forget Password)</a></div>
+  </div>
+
+  <div id="regBox" style="display:none">
+    <input id="rName" placeholder="आपका पूरा नाम लिखें">
+    <input id="rPhone" type="tel" maxlength="10" placeholder="10 अंकों का मोबाइल नंबर">
+    <input id="rGmail" type="email" placeholder="आपकी Gmail ID">
+    <input id="rPass" type="password" placeholder="नया पासवर्ड बनाएं">
+    <input id="rConfirmPass" type="password" placeholder="Confirm Password (दोबारा डालें)">
+    <button type="button" class="btn" onclick="registerUser()">➕ नया यूज़र बनाएं और आगे बढ़ें</button>
+  </div>
+
+  <div id="forgetBox" style="display:none;text-align:left;background:#fffbeb;padding:12px;border-radius:12px;border:1.5px solid #facc15;margin-top:8px">
+    <b style="font-size:14px;color:#0f172a">📧 Gmail OTP से नया पासवर्ड बनाएं</b>
+    <input id="fId" type="email" placeholder="आपकी रजिस्टर्ड Gmail ID डालें" style="margin-top:8px">
+    <button type="button" onclick="sendCustResetOtp()" style="width:100%;background:#0f172a;color:#facc15;border:none;padding:10px;border-radius:8px;font-weight:bold;margin-bottom:8px;cursor:pointer">📧 Gmail पर OTP भेजें</button>
+    <div id="fOtpStep" style="display:none">
+      <div id="fOtpShow" style="background:#dcfce7;color:#166534;padding:7px;border-radius:6px;font-size:13px;font-weight:bold;margin-bottom:8px"></div>
+      <input id="fOtpIn" type="tel" maxlength="6" placeholder="6-अंकों का रीसेट OTP डालें">
+      <input id="fNewPass" type="password" placeholder="नया पासवर्ड लिखें">
+      <input id="fConfirmPass" type="password" placeholder="नया पासवर्ड दोबारा डालें">
+      <button type="button" onclick="submitCustReset()" class="btn btn-y">✅ नया पासवर्ड सेव करें</button>
+    </div>
+    <div style="margin-top:8px;text-align:center"><a href="javascript:void(0)" onclick="showTab('login')" style="color:#475569;font-size:12px">← वापस लॉगिन पर जाएं</a></div>
+  </div>
+
+  <div id="otpArea" style="display:none;margin-top:14px;padding-top:14px;border-top:1px dashed #cbd5e1">
+    <div id="otpMsg" style="background:#dcfce7;color:#166534;padding:8px;border-radius:8px;font-size:14px;font-weight:bold;margin-bottom:10px"></div>
+    <input id="gCode" type="tel" maxlength="6" placeholder="6-अंकों का OTP डालें" style="text-align:center;font-size:18px;letter-spacing:4px;border-color:#16a34a">
+    <button type="button" class="btn btn-y" onclick="verifyOtpNow()">✅ OTP वेरिफाई करें और ऐप खोलें</button>
+  </div>
+</div></div>
+
+<div id="appBox" style="display:none">
+  <div style="position:relative;width:100%;height:340px;background:#dbeafe;overflow:hidden;">
+    <div id="peepipLeafletMap" style="width:100%;height:100%;position:absolute;top:0;left:0;z-index:1;"></div>
+    <button type="button" onclick="detectIpAndGps(true)" style="position:absolute;top:10px;right:10px;z-index:25;background:#fff;color:#0f172a;border:none;padding:7px 11px;border-radius:12px;font-size:12px;font-weight:bold;box-shadow:0 2px 6px rgba(0,0,0,0.3);">🎯 My GPS</button>
+    <div id="gpsTxt" style="position:absolute;bottom:6px;left:8px;right:8px;background:rgba(15,23,42,0.92);color:#fff;padding:5px 10px;border-radius:8px;font-size:11px;text-align:center;z-index:20;">📡 IP + GPS लोकेशन लोड हो रही है...</div>
+  </div>
+  <div class="sheet">
+    <input id="pickup" placeholder="वर्तमान लोकेशन लोड हो रही है...">
+    <input id="drop" onfocus="if(!this.value.trim())openDropList()" placeholder="🔴 कहाँ जाना है? (यहाँ टैप करें या जगह चुनें)">
+    <div id="dropScrollBox" class="drop-list"></div>
+    <div style="font-weight:900;font-size:16px;margin:8px 0">🚀 Peepip Ride</div>
+    <div class="v-card active" onclick="selV('bike','Bike',this)"><b>🏍️ Bike (1 सीट)</b><span>चुनें</span></div>
+    <div class="v-card" onclick="selV('car','Cars',this)"><b>🚗 Cars (4 सीट)</b><span>चुनें</span></div>
+    <div class="v-card" onclick="selV('auto','Auto',this)"><b>🛺 Auto (3 सीट)</b><span>चुनें</span></div>
+    <div class="v-card" onclick="selV('cab','Cab',this)"><b>🚕 Cab (4 सीट)</b><span>चुनें</span></div>
+    <div class="v-card" onclick="selV('transport','Transportation',this)"><b>🚚 Transportation / Parcel</b><span>चुनें</span></div>
+    <button id="bookBtn" class="btn btn-y" onclick="bookNow()">Bike बुक करें</button>
+    <div id="rideStatus"></div>
+  </div>
+</div>
+<script src="/app.js?v=logout-fix-2"></script><script src="/live_leaflet_map.js?v=1796497730"></script>
+<script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(err=>console.error('PWA Service Worker:',err)));}</script>
+
+
+</body></html>
