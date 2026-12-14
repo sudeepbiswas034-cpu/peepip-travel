@@ -165,14 +165,14 @@ app.post('/api/customer/register', (req, res) => {
   const db = getDB(); if (!db.customers) db.customers = [];
   const ex = db.customers.find(c => c.phone === phone || c.gmail === gmail);
   if (ex) return res.status(409).json({ success: false, error: 'यह मोबाइल या Gmail पहले से रजिस्टर है। Login करें।' });
-  db.customers.push({ id: 'CUST-' + Date.now(), name, phone, gmail, passwordHash: hashPass(password), ip: req.ip });
+  db.customers.push({ id: 'CUST-' + crypto.randomUUID(), name, phone, gmail, passwordHash: hashPass(password), ip: req.ip, active: true, createdAt: new Date().toISOString() });
   saveDB(db); res.json({ success: true, customer: { name, phone, gmail } });
 });
 
 app.post('/api/customer/login-pass', (req, res) => {
   if (!checkRateLimit(req.ip)) return res.status(429).json({ error: 'सुरक्षा लॉक: 5 मिनट बाद प्रयास करें' });
   const id = cleanStr(req.body.id).toLowerCase(), password = String(req.body.password || '');
-  const db = getDB(), found = (db.customers || []).find(c => (c.phone === id || c.gmail === id) && c.passwordHash === hashPass(password));
+  const db = getDB(), found = (db.customers || []).find(c => c.active !== false && (c.phone === id || c.gmail === id) && c.passwordHash === hashPass(password));
   if (!found) { recordFail(req.ip); return res.status(401).json({ error: 'गलत Login ID या Password' }); }
   recordSuccessfulLogin(db, 'customer');
   saveDB(db);
@@ -456,13 +456,14 @@ app.post('/api/login', (req, res) => {
     return res.json({ success: true, token: makeToken('owner', { name: db.owner.name || 'Sudeep Biswas', gmail: ownerGmail }), role: 'owner' });
   }
   if (role === 'admin') {
-    const adm = db.admins.find(a => a.username.toLowerCase() === cleanStr(id).toLowerCase() && a.passwordHash === h);
+    const adm = db.admins.find(a => a.active !== false && a.username.toLowerCase() === cleanStr(id).toLowerCase() && a.passwordHash === h);
     if (adm) { recordSuccessfulLogin(db, 'admin'); saveDB(db); return res.json({ success: true, token: makeToken('admin', adm), role: 'admin' }); }
   }
   if (role === 'rider') {
     const selectedType = cleanStr(req.body.vehicleType);
     const allowedTypes = ['bike', 'car', 'cab', 'auto', 'transport'];
     const rdr = db.riders.find(r =>
+      r.active !== false &&
       r.gmail.toLowerCase() === cleanStr(id).toLowerCase() &&
       r.passwordHash === h &&
       allowedTypes.includes(selectedType) &&
@@ -475,7 +476,12 @@ app.post('/api/login', (req, res) => {
 app.post('/api/owner/create-admin', requireAuth(['owner']), (req, res) => {
   const { name, username, password, upiId } = req.body;
   if (!name || !username || !password) return res.status(400).json({ error: 'सभी जानकारी भरें' });
-  const db = getDB(); db.admins.push({ id: 'ADM-' + Date.now(), name: cleanStr(name), username: cleanStr(username), upiId: cleanStr(upiId), passwordHash: hashPass(password) });
+  const db = getDB();
+  const normalizedUsername = cleanStr(username).toLowerCase();
+  if (db.admins.some(a => String(a.username || '').toLowerCase() === normalizedUsername)) {
+    return res.status(409).json({ error: 'यह Admin ID पहले से मौजूद है। पुरानी ID से Login करें।' });
+  }
+  db.admins.push({ id: 'ADM-' + crypto.randomUUID(), name: cleanStr(name), username: cleanStr(username), upiId: cleanStr(upiId), passwordHash: hashPass(password), active: true, createdAt: new Date().toISOString() });
   saveDB(db); res.json({ success: true });
 });
 app.post('/api/owner/create-rider', requireAuth(['owner']), (req, res) => {
@@ -484,15 +490,21 @@ app.post('/api/owner/create-rider', requireAuth(['owner']), (req, res) => {
   const allowedTypes = ['bike', 'car', 'cab', 'auto', 'transport'];
   if (!name || !gmail || !password || !vehicleNo || !allowedTypes.includes(cleanStr(vehicleType)) || !/^\d{10}$/.test(driverPhone)) return res.status(400).json({ error: 'सभी जानकारी भरें, वाहन श्रेणी चुनें और सही 10 अंकों का मोबाइल नंबर डालें' });
   const db = getDB();
-  if (db.riders.some(r => r.gmail.toLowerCase() === cleanStr(gmail).toLowerCase())) return res.status(409).json({ error: 'इस Gmail से Rider पहले से मौजूद है' });
-  db.riders.push({ id: 'RDR-' + Date.now(), name: cleanStr(name), gmail: cleanStr(gmail), phone: driverPhone, vehicleNo: cleanStr(vehicleNo), vehicleType: cleanStr(vehicleType), passwordHash: hashPass(password) });
+  if (db.riders.some(r => String(r.gmail || '').toLowerCase() === cleanStr(gmail).toLowerCase() || String(r.phone || '') === driverPhone)) return res.status(409).json({ error: 'इस Gmail या मोबाइल नंबर से Rider खाता पहले से मौजूद है। पुरानी ID इस्तेमाल करें।' });
+  db.riders.push({ id: 'RDR-' + crypto.randomUUID(), name: cleanStr(name), gmail: cleanStr(gmail), phone: driverPhone, vehicleNo: cleanStr(vehicleNo), vehicleType: cleanStr(vehicleType), passwordHash: hashPass(password), active: true, createdAt: new Date().toISOString() });
   saveDB(db); res.json({ success: true });
 });
 app.post('/api/owner/delete-user', requireAuth(['owner']), (req, res) => {
   const db = getDB();
-  if (req.body.type === 'admin') db.admins = db.admins.filter(a => a.id !== req.body.id);
-  if (req.body.type === 'rider') db.riders = db.riders.filter(r => r.id !== req.body.id);
-  saveDB(db); res.json({ success: true });
+  let account = null;
+  if (req.body.type === 'admin') account = (db.admins || []).find(a => a.id === req.body.id);
+  if (req.body.type === 'rider') account = (db.riders || []).find(r => r.id === req.body.id);
+  if (!account) return res.status(404).json({ success: false, error: 'खाता नहीं मिला।' });
+  account.active = false;
+  account.deactivatedAt = new Date().toISOString();
+  account.deactivatedBy = 'OWNER';
+  saveDB(db);
+  res.json({ success: true, message: 'खाता निष्क्रिय हुआ। ID और पुराने रिकॉर्ड सुरक्षित हैं।' });
 });
 app.post('/api/owner/change-password', requireAuth(['owner']), (req, res) => {
   if (!req.body.newPassword || req.body.newPassword.length < 6) return res.status(400).json({ error: 'कम से कम 6 अक्षर रखें' });
