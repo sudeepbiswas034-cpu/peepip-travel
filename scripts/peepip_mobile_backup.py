@@ -54,13 +54,15 @@ def setup():
     CONFIG.chmod(0o700)
 
     if not DEST.parent.exists():
-        raise RuntimeError("मोबाइल स्टोरेज उपलब्ध नहीं है। termux-setup-storage की अनुमति जाँचें।")
+        raise RuntimeError("मोबाइल स्टोरेज उपलब्ध नहीं है।")
 
     if KEY_FILE.exists():
-        print("इस फोन में Backup key पहले से मौजूद है।")
-        install_schedule()
-        sync()
-        return
+        old_key = KEY_FILE.read_text().strip()
+        if not re.fullmatch(r"[a-f0-9]{64}", old_key):
+            raise RuntimeError("पुरानी Backup Key अमान्य है।")
+        print("पुरानी Backup Key सुरक्षित रखी जाएगी।")
+    else:
+        old_key = None
 
     gmail = input("Owner Gmail: ").strip()
     password = getpass.getpass("Owner Password (स्क्रीन पर नहीं दिखेगा): ")
@@ -84,19 +86,48 @@ def setup():
         {"x-auth-token": token}
     )
 
-    key = result.get("backupKey", "")
-    if not result.get("success") or not re.fullmatch(r"[a-f0-9]{64}", key):
-        raise RuntimeError("Backup key नहीं बन सकी।")
+    new_key = result.get("backupKey", "")
+    if not result.get("success") or not re.fullmatch(r"[a-f0-9]{64}", new_key):
+        raise RuntimeError("सर्वर ने नई Backup Key स्वीकार नहीं की।")
 
-    fd = os.open(str(KEY_FILE), os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-    with os.fdopen(fd, "w") as f:
-        f.write(key + "\n")
+    archive = None
+    temp_key = CONFIG / "backup.key.new"
+
+    if temp_key.exists():
+        raise RuntimeError("पुरानी अधूरी नई-Key फाइल मिली; पहले जाँच जरूरी है।")
+
+    try:
+        fd = os.open(str(temp_key), os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        with os.fdopen(fd, "w") as f:
+            f.write(new_key + "\\n")
+            f.flush()
+            os.fsync(f.fileno())
+
+        if KEY_FILE.exists():
+            archive = CONFIG / (
+                "backup.key.previous_" +
+                datetime.now().strftime("%Y%m%d_%H%M%S")
+            )
+            if archive.exists():
+                raise RuntimeError("पुरानी Key Archive पहले से मौजूद है।")
+            os.replace(KEY_FILE, archive)
+
+        os.replace(temp_key, KEY_FILE)
+        KEY_FILE.chmod(0o600)
+
+    except Exception:
+        if temp_key.exists():
+            temp_key.unlink()
+        if archive and archive.exists() and not KEY_FILE.exists():
+            os.replace(archive, KEY_FILE)
+        raise
 
     del password
-    del key
+    del new_key
+    del token
 
     install_schedule()
-    print("Owner अनुमति सुरक्षित हुई। 15 मिनट का ऑटो-सिंक चालू किया जा रहा है।")
+    print("Owner अनुमति सुरक्षित हुई। 15 मिनट का ऑटो-सिंक चालू है।")
     sync()
 
 def record_items(db):
