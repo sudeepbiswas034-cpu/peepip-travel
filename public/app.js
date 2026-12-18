@@ -31,12 +31,16 @@ async function registerUser() {
     alert('कृपया सभी जानकारी सही भरें।'); return;
   }
   if (password !== confirm) { alert('Password और Confirm Password एक जैसा नहीं है।'); return; }
+  if (document.getElementById('customerTermsAccept')?.checked !== true) {
+    alert('ग्राहक खाता बनाने से पहले नियम एवं शर्तें पढ़कर टिक करना अनिवार्य है।');
+    return;
+  }
 
   try {
     const r = await fetch('/api/customer/register', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name, phone, gmail, password })
+      body: JSON.stringify({ name, phone, gmail, password, acceptedTerms: true })
     });
     const d = await r.json();
     if (!r.ok || !d.success) { alert(d.error || 'Registration असफल हुआ।'); return; }

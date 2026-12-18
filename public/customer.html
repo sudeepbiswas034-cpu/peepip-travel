@@ -246,7 +246,14 @@ body{background:#f4f7fb;color:var(--pi);padding-bottom:88px}
     <input id="rGmail" type="email" placeholder="आपकी Gmail ID">
     <input id="rPass" type="password" placeholder="नया पासवर्ड बनाएं">
     <input id="rConfirmPass" type="password" placeholder="Confirm Password (दोबारा डालें)">
-    <button type="button" class="btn" onclick="registerUser()">➕ नया यूज़र बनाएं और आगे बढ़ें</button>
+    <div style="margin:10px 0;padding:12px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;text-align:left;font-size:13px">
+      <a href="/terms-and-conditions.html#customer-terms" target="_blank" rel="noopener" style="font-weight:bold;color:#0754b0">📖 ग्राहक के नियम एवं शर्तें पढ़ें</a>
+      <label style="display:flex;gap:9px;align-items:flex-start;margin-top:10px;line-height:1.5">
+        <input id="customerTermsAccept" type="checkbox" style="width:19px;height:19px;margin:1px 0;flex:0 0 auto">
+        <span>मैंने ग्राहक के नियम एवं शर्तें पढ़ ली हैं और उन्हें स्वीकार करता/करती हूँ। यह अनिवार्य है।</span>
+      </label>
+    </div>
+    <button type="button" class="btn" onclick="registerUser()">➕ नियम स्वीकार करके ग्राहक खाता बनाएं</button>
   </div>
 
   <div id="forgetBox" style="display:none;text-align:left;background:#fffbeb;padding:12px;border-radius:12px;border:1.5px solid #facc15;margin-top:8px">

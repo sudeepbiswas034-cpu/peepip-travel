@@ -131,6 +131,9 @@ header{min-height:70px;padding:14px 22px;box-shadow:0 3px 18px #0008}
     </select>
     <input id="lPass" type="password" placeholder="सुरक्षित पासवर्ड डालें">
     <button class="btn" onclick="doLogin()">🔐 सुरक्षित लॉगिन करें</button>
+    <div id="riderForgotLink" style="display:none;margin-top:12px;text-align:right">
+      <a href="javascript:void(0)" onclick="forgotRiderPassword()" style="color:#facc15;font-size:13px;font-weight:bold">🔑 Rider पासवर्ड भूल गए?</a>
+    </div>
   </div>
 
   <div id="dashBox" class="hidden">
@@ -254,7 +257,14 @@ header{min-height:70px;padding:14px 22px;box-shadow:0 3px 18px #0008}
           <option value="transport">🚚 ट्रांसपोर्टेशन राइडर</option>
         </select>
         <input id="rVeh" placeholder="गाड़ी नंबर (CG 04 AB 1234)"><input id="rPhone" type="tel" inputmode="numeric" maxlength="10" placeholder="Driver मोबाइल नंबर (10 अंक)">
-        <button class="btn btn-g" onclick="mkRider()">+ Rider / Driver बनाएं</button><div id="rList" style="margin-top:10px"></div>
+        <div style="padding:11px;background:#0f172a;border:1px solid #38bdf8;border-radius:10px;font-size:13px">
+          <a href="/terms-and-conditions.html#rider-terms" target="_blank" rel="noopener" style="color:#7dd3fc;font-weight:bold">📖 Rider के नियम एवं शर्तें पढ़ें</a>
+          <label style="display:flex;gap:9px;align-items:flex-start;margin-top:10px;line-height:1.5;color:#fff">
+            <input id="riderTermsAccept" type="checkbox" style="width:19px;height:19px;margin:1px 0;flex:0 0 auto">
+            <span>Rider ने Rider के नियम एवं शर्तें पढ़ ली हैं और स्वीकार की हैं। यह अनिवार्य है।</span>
+          </label>
+        </div>
+        <button class="btn btn-g" onclick="mkRider()">+ नियम स्वीकार करके Rider बनाएं</button><div id="rList" style="margin-top:10px"></div>
       </div>
       <div class="card" style="border:1px solid #4ade80;"><h3 style="margin-top:0;color:#4ade80;">📊 कमीशन कंट्रोल % (सिर्फ Owner अधिकार)</h3><div class="grid2"><div><small>👑 Owner Direct UPI ID</small><input id="ow_upi" value="7587464644@okbizaxis"></div><div><small>🏢 Owner कमीशन (%)</small><input id="cm_sys" type="number" value="30" readonly></div><div><small>🏍️ Rider कमीशन (%)</small><input id="cm_rdr" type="number" value="70" readonly></div>
    <div><small>⏱️ पेमेंट सेटलमेंट समय</small><select id="cm_time" style="margin:6px 0;"><option value="INSTANT (तुरंत)">⚡ INSTANT (तुरंत ऑटो-क्रेडिट)</option><option value="DAILY (रोज़ शाम 8 बजे)">📅 DAILY (दैनिक सेटलमेंट)</option><option value="WEEKLY (साप्ताहिक)">🗓️ WEEKLY (साप्ताहिक)</option></select></div></div><button class="btn btn-g" onclick="svComm()">✅ कमीशन % सेव करें</button></div><div class="card"><h3 style="margin-top:0">🔑 Owner पासवर्ड बदलें</h3><input id="nOPass" type="password" placeholder="नया पासवर्ड"><button class="btn" onclick="chgPass()">पासवर्ड बदलें</button></div>
@@ -286,11 +296,50 @@ header{min-height:70px;padding:14px 22px;box-shadow:0 3px 18px #0008}
     const idB = document.getElementById('lId');
     const vehicleSelect = document.getElementById('loginVehicleType');
     vehicleSelect.classList.toggle('hidden', r !== 'rider');
+    document.getElementById('riderForgotLink').style.display = r === 'rider' ? 'block' : 'none';
     if (r === 'owner') { document.getElementById('lTitle').innerText = '👑 Master Owner (Sudeep Biswas)'; idB.classList.remove('hidden'); idB.placeholder = 'Owner Gmail ID डालें'; }
     else if (r === 'admin') { document.getElementById('lTitle').innerText = '🛡️ Admin लॉगिन'; idB.classList.remove('hidden'); idB.placeholder = 'Admin ID'; }
     else { document.getElementById('lTitle').innerText = '🏍️ Rider / Driver लॉगिन'; idB.classList.remove('hidden'); idB.placeholder = 'Gmail ID डालें'; }
   }
   setRole(role);
+
+  async function forgotRiderPassword() {
+    const gmail = document.getElementById('lId').value.trim().toLowerCase();
+    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(gmail)) {
+      return alert('पहले Rider की रजिस्टर्ड Gmail ID डालें।');
+    }
+    try {
+      const sent = await fetch('/api/auth/send-reset-otp', {
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({role:'rider',gmail})
+      });
+      const sd = await sent.json();
+      if (!sent.ok || !sd.success) return alert(sd.error || 'OTP नहीं भेजा जा सका।');
+      alert('📧 रजिस्टर्ड Rider Gmail पर 6 अंकों का OTP भेजा गया है।');
+      const otp = prompt('ईमेल पर आया 6 अंकों का OTP डालें:');
+      if (otp === null) return;
+      if (!/^\\d{6}$/.test(otp.trim())) return alert('6 अंकों का सही OTP डालें।');
+      const np = prompt('नया पासवर्ड डालें (कम से कम 4 अक्षर):');
+      if (np === null) return;
+      if (np.length < 4) return alert('नया पासवर्ड कम से कम 4 अक्षर का होना चाहिए।');
+      const cp = prompt('नया पासवर्ड दोबारा डालें:');
+      if (cp === null) return;
+      if (np !== cp) return alert('दोनों पासवर्ड एक जैसे नहीं हैं।');
+      const verified = await fetch('/api/auth/verify-reset-otp', {
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({role:'rider',gmail,otp:otp.trim(),newPassword:np})
+      });
+      const vd = await verified.json();
+      if (!verified.ok || !vd.success) return alert(vd.error || 'पासवर्ड नहीं बदला जा सका।');
+      alert('✅ Rider पासवर्ड बदल गया। अब नए पासवर्ड से लॉगिन करें।');
+      document.getElementById('lPass').value = '';
+    } catch (e) {
+      alert('Server से संपर्क नहीं हो पाया। कृपया दोबारा प्रयास करें।');
+    }
+  }
+
   async function doLogin() {
     const vehicleType = role === 'rider' ? document.getElementById('loginVehicleType').value : '';
     if (role === 'rider' && !vehicleType) return alert('कृपया अपनी वाहन श्रेणी चुनें');
@@ -656,7 +705,8 @@ function openDash() {
   async function mkRider() {
     const vehicleType = document.getElementById('rVehicleType').value;
     if (!vehicleType) return alert('कृपया Rider की वाहन श्रेणी चुनें');
-    const r = await fetch('/api/owner/create-rider', { method:'POST', headers:{'Content-Type':'application/json','x-auth-token':tok}, body:JSON.stringify({name:document.getElementById('rName').value, gmail:document.getElementById('rGmail').value, password:document.getElementById('rPass').value, vehicleNo:document.getElementById('rVeh').value, phone:document.getElementById('rPhone').value, vehicleType}) });
+    if (document.getElementById('riderTermsAccept')?.checked !== true) return alert('Rider के नियम एवं शर्तें स्वीकार करना अनिवार्य है।');
+    const r = await fetch('/api/owner/create-rider', { method:'POST', headers:{'Content-Type':'application/json','x-auth-token':tok}, body:JSON.stringify({name:document.getElementById('rName').value, gmail:document.getElementById('rGmail').value, password:document.getElementById('rPass').value, vehicleNo:document.getElementById('rVeh').value, phone:document.getElementById('rPhone').value, vehicleType, acceptedTerms:true}) });
     const d = await r.json(); if (!d.success) return alert(d.error); alert('✅ Rider बन गया!'); loadAll();
   }
   async function delU(type, id) { await fetch('/api/owner/delete-user', { method:'POST', headers:{'Content-Type':'application/json','x-auth-token':tok}, body:JSON.stringify({type, id}) }); loadAll(); }

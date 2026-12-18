@@ -168,11 +168,12 @@ app.get('/', (req, res) => res.redirect('/customer.html'));
 app.get('/api/my-ip', (req, res) => res.json({ ip: req.ip || req.headers['x-forwarded-for'] || '127.0.0.1' }));
 app.post('/api/customer/register', (req, res) => {
   const name = cleanStr(req.body.name), phone = cleanStr(req.body.phone), gmail = cleanStr(req.body.gmail).toLowerCase(), password = String(req.body.password || '');
-  if (name.length < 2 || phone.length !== 10 || gmail.indexOf('@') === -1 || password.length < 4) return res.status(400).json({ error: 'सभी जानकारी सही भरें' });
+  if (req.body.acceptedTerms !== true) return res.status(400).json({ success:false, error:'ग्राहक के नियम एवं शर्तें स्वीकार करना अनिवार्य है।' });
+  if (name.length < 2 || !/^\d{10}$/.test(phone) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(gmail) || password.length < 4) return res.status(400).json({ error: 'सभी जानकारी सही भरें' });
   const db = getDB(); if (!db.customers) db.customers = [];
   const ex = db.customers.find(c => c.phone === phone || c.gmail === gmail);
   if (ex) return res.status(409).json({ success: false, error: 'यह मोबाइल या Gmail पहले से रजिस्टर है। Login करें।' });
-  const customer = { id: 'CUST-' + crypto.randomUUID(), name, phone, gmail, passwordHash: hashPass(password), ip: req.ip, active: true, createdAt: new Date().toISOString() };
+  const customer = { id: 'CUST-' + crypto.randomUUID(), name, phone, gmail, passwordHash: hashPass(password), termsAccepted: true, termsVersion: '2026-12-18', termsAcceptedAt: new Date().toISOString(), ip: req.ip, active: true, createdAt: new Date().toISOString() };
   db.customers.push(customer);
   saveDB(db);
   res.json({ success: true, customer: { id: customer.id, name, phone, gmail } });
@@ -514,10 +515,11 @@ app.post('/api/owner/create-rider', requireAuth(['owner']), (req, res) => {
   const { name, gmail, password, vehicleNo, phone, vehicleType } = req.body;
   const driverPhone = cleanStr(phone).replace(/\D/g, '');
   const allowedTypes = ['bike', 'car', 'cab', 'auto', 'transport'];
+  if (req.body.acceptedTerms !== true) return res.status(400).json({success:false,error:'Rider के नियम एवं शर्तें स्वीकार करना अनिवार्य है।'});
   if (!name || !gmail || !password || !vehicleNo || !allowedTypes.includes(cleanStr(vehicleType)) || !/^\d{10}$/.test(driverPhone)) return res.status(400).json({ error: 'सभी जानकारी भरें, वाहन श्रेणी चुनें और सही 10 अंकों का मोबाइल नंबर डालें' });
   const db = getDB();
   if (db.riders.some(r => String(r.gmail || '').toLowerCase() === cleanStr(gmail).toLowerCase() || String(r.phone || '') === driverPhone)) return res.status(409).json({ error: 'इस Gmail या मोबाइल नंबर से Rider खाता पहले से मौजूद है। पुरानी ID इस्तेमाल करें।' });
-  db.riders.push({ id: 'RDR-' + crypto.randomUUID(), name: cleanStr(name), gmail: cleanStr(gmail), phone: driverPhone, vehicleNo: cleanStr(vehicleNo), vehicleType: cleanStr(vehicleType), passwordHash: hashPass(password), active: true, createdAt: new Date().toISOString() });
+  db.riders.push({ id: 'RDR-' + crypto.randomUUID(), name: cleanStr(name), gmail: cleanStr(gmail), phone: driverPhone, vehicleNo: cleanStr(vehicleNo), vehicleType: cleanStr(vehicleType), passwordHash: hashPass(password), termsAccepted: true, termsVersion: '2026-12-18', termsAcceptedAt: new Date().toISOString(), active: true, createdAt: new Date().toISOString() });
   saveDB(db); res.json({ success: true });
 });
 app.post('/api/owner/delete-user', requireAuth(['owner']), (req, res) => {
