@@ -224,6 +224,11 @@ function renderCustomerRide(ride) {
     escapeRideText(labels[ride.status] || ride.status) + '</div>';
   html += '<div style="font-size:12px;margin-top:8px">बुकिंग नंबर: <b>' +
     escapeRideText(ride.id) + '</b></div>';
+  if (ride.status === 'CANCELLED' && ride.cancellationReason) {
+    html += '<div style="margin-top:12px;padding:10px;background:#fee2e2;color:#991b1b;border-radius:10px;font-weight:700">' +
+      escapeRideText(ride.cancellationReason) + '</div>';
+  }
+
 
   if (ride.status === 'ACCEPTED' || ride.status === 'ON_TRIP' ||
       ride.status === 'COMPLETED') {

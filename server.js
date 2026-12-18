@@ -88,6 +88,33 @@ if (!fs.existsSync(DB_PATH)) {
 const getDB = () => JSON.parse(fs.readFileSync(DB_PATH, 'utf8'));
 const saveDB = (d) => fs.writeFileSync(DB_PATH, JSON.stringify(d, null, 2));
 
+// 35 मिनट में राइडर द्वारा स्वीकार न की गई बुकिंग अपने-आप रद्द करें।
+const RIDE_ACCEPT_TIMEOUT_MS = 35 * 60 * 1000;
+function expireUnacceptedRides(db) {
+  const now = Date.now();
+  let changed = false;
+  for (const ride of (db.rides || [])) {
+    if (!['WAITING_OWNER_APPROVAL', 'FARE_CONFIRMED'].includes(ride.status)) continue;
+    if (ride.riderId || ride.riderGmail) continue;
+    const createdAt = Date.parse(ride.createdAt || '');
+    if (!Number.isFinite(createdAt) || now - createdAt < RIDE_ACCEPT_TIMEOUT_MS) continue;
+    ride.status = 'CANCELLED';
+    ride.cancelledBy = 'SYSTEM';
+    ride.cancelledAt = new Date(now).toISOString();
+    ride.cancellationReason = '35 मिनट तक किसी राइडर ने राइड स्वीकार नहीं की, इसलिए बुकिंग अपने-आप रद्द हो गई।';
+    changed = true;
+  }
+  if (changed) saveDB(db);
+  return changed;
+}
+
+const rideExpiryTimer = setInterval(() => {
+  try { expireUnacceptedRides(getDB()); }
+  catch (error) { console.error('Ride expiry check error:', error.message); }
+}, 30000);
+if (typeof rideExpiryTimer.unref === 'function') rideExpiryTimer.unref();
+
+
 function recordSuccessfulLogin(db, role) {
   db.loginStats = db.loginStats || { total: 0, byRole: {} };
   db.loginStats.total = (Number(db.loginStats.total) || 0) + 1;
@@ -828,6 +855,7 @@ app.post('/api/rides', requireAuth(['customer']), async (req, res) => {
 });;
 app.get('/api/control/dashboard', requireAuth(['owner', 'admin', 'rider']), (req, res) => {
   const db = getDB();
+  expireUnacceptedRides(db);
   const role = req.auth.role;
   const user = req.auth.user;
 
@@ -1051,6 +1079,7 @@ app.post('/api/rides/:id/set-fare', requireAuth(['owner', 'admin']), (req, res) 
 // --- CUSTOMER CANCEL RIDE API ---
 app.get('/api/rides/:id/status', requireAuth(['customer']), (req, res) => {
   const db = getDB();
+  expireUnacceptedRides(db);
   const ride = (db.rides || []).find(r => r.id === req.params.id);
   if (!ride) return res.status(404).json({ success: false, error: 'राइड नहीं मिली' });
   if (ride.phone !== req.auth.user.phone) {
@@ -1213,7 +1242,9 @@ app.post('/api/rides/:id/pay', requireAuth(['customer']), (req, res) => {
 });
 
 app.post('/api/rides/:id/action', requireAuth(['owner', 'admin', 'rider']), (req, res) => {
-  const db = getDB(), ride = (db.rides || []).find(r => r.id === req.params.id);
+  const db = getDB();
+  expireUnacceptedRides(db);
+  const ride = (db.rides || []).find(r => r.id === req.params.id);
   if (!ride) return res.status(404).json({ success: false, error: 'राइड नहीं मिली' });
 
   const role = req.auth.role;
