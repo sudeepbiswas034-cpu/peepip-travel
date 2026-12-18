@@ -1315,4 +1315,117 @@ app.get('/api/live-locations', (req, res) => {
     res.json(liveLocations);
 });
 
+
+// ===== PEEPIP OWNER-CONTROLLED MOBILE BACKUP =====
+
+app.get('/api/backup/health', (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  res.json({ success: true, version: 1 });
+});
+
+app.post('/api/owner/backup/create-key', requireAuth(['owner']), (req, res) => {
+  const db = getDB();
+
+  if (db.mobileBackupKeyHash) {
+    return res.status(409).json({
+      success: false,
+      error: 'Backup key पहले से मौजूद है।'
+    });
+  }
+
+  const backupKey = crypto.randomBytes(32).toString('hex');
+
+  db.mobileBackupKeyHash = crypto
+    .createHash('sha256')
+    .update(backupKey)
+    .digest('hex');
+
+  db.mobileBackupKeyCreatedAt = new Date().toISOString();
+  saveDB(db);
+
+  res.set('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+  return res.json({ success: true, backupKey });
+});
+
+app.post('/api/owner/backup/revoke-key', requireAuth(['owner']), (req, res) => {
+  const db = getDB();
+
+  delete db.mobileBackupKeyHash;
+  delete db.mobileBackupKeyCreatedAt;
+
+  saveDB(db);
+
+  return res.json({
+    success: true,
+    message: 'मोबाइल बैकअप अनुमति रद्द कर दी गई।'
+  });
+});
+
+const backupExportRequests = new Map();
+
+app.post('/api/backup/export', (req, res) => {
+  if (!req.secure) {
+    return res.status(426).json({
+      success: false,
+      error: 'बैकअप के लिए HTTPS जरूरी है।'
+    });
+  }
+
+  const suppliedKey = String(req.get('x-peepip-backup-key') || '');
+
+  if (!/^[a-f0-9]{64}$/i.test(suppliedKey)) {
+    return res.status(403).json({ success: false, error: 'बैकअप अनुमति अमान्य है।' });
+  }
+
+  const db = getDB();
+  const storedHash = String(db.mobileBackupKeyHash || '');
+
+  if (!/^[a-f0-9]{64}$/i.test(storedHash)) {
+    return res.status(403).json({ success: false, error: 'बैकअप अनुमति उपलब्ध नहीं है।' });
+  }
+
+  const suppliedHash = crypto
+    .createHash('sha256')
+    .update(suppliedKey)
+    .digest('hex');
+
+  const a = Buffer.from(storedHash, 'hex');
+  const b = Buffer.from(suppliedHash, 'hex');
+
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+    return res.status(403).json({ success: false, error: 'बैकअप अनुमति अमान्य या रद्द है।' });
+  }
+
+  const now = Date.now();
+  const ip = String(req.ip || 'unknown');
+  const previous = backupExportRequests.get(ip) || 0;
+
+  if (now - previous < 60000) {
+    return res.status(429).json({ success: false, error: 'अगला बैकअप एक मिनट बाद करें।' });
+  }
+
+  backupExportRequests.set(ip, now);
+
+  // अस्थायी OTP और बैकअप की आंतरिक अनुमति निर्यात नहीं होगी।
+  const exported = JSON.parse(JSON.stringify(db));
+  delete exported.resetOtps;
+  delete exported.mobileBackupKeyHash;
+  delete exported.mobileBackupKeyCreatedAt;
+
+  res.set({
+    'Cache-Control': 'no-store, no-cache, must-revalidate, private',
+    'Pragma': 'no-cache',
+    'X-Content-Type-Options': 'nosniff'
+  });
+
+  return res.json({
+    success: true,
+    exportedAt: new Date().toISOString(),
+    database: exported
+  });
+});
+
+// ===== END PEEPIP MOBILE BACKUP =====
+
+
 app.listen(PORT, '0.0.0.0', () => console.log('🛡️ Peepip Ultra-Secure Server चालू है: ' + PORT));
