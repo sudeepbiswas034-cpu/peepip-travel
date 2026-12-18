@@ -102,6 +102,13 @@ function recordSuccessfulLogin(db, role) {
   for (const key of ['admins', 'riders', 'customers', 'rides', 'sosAlerts', 'securityLogs']) {
     if (!Array.isArray(db[key])) { db[key] = []; changed = true; }
   }
+  // पुराने ग्राहक रिकॉर्ड सुरक्षित रखते हुए गायब स्थायी IDs बनाएँ।
+  for (const customer of db.customers) {
+    if (!customer.id) {
+      customer.id = 'CUST-' + crypto.randomUUID();
+      changed = true;
+    }
+  }
   if (!db.wallets || typeof db.wallets !== 'object') {
     db.wallets = { riders: {} }; changed = true;
   }
@@ -174,7 +181,7 @@ app.post('/api/customer/register', (req, res) => {
 app.post('/api/customer/login-pass', (req, res) => {
   if (!checkRateLimit(req.ip)) return res.status(429).json({ error: 'सुरक्षा लॉक: 5 मिनट बाद प्रयास करें' });
   const id = cleanStr(req.body.id).toLowerCase(), password = String(req.body.password || '');
-  const db = getDB(), found = (db.customers || []).find(c => c.active !== false && (c.phone === id || c.gmail === id) && c.passwordHash === hashPass(password));
+  const db = getDB(), found = (db.customers || []).find(c => c.active !== false && (c.phone === id || String(c.gmail || '').toLowerCase() === id || String(c.id || '').toLowerCase() === id) && c.passwordHash === hashPass(password));
   if (!found) { recordFail(req.ip); return res.status(401).json({ error: 'गलत Login ID या Password' }); }
   recordSuccessfulLogin(db, 'customer');
   saveDB(db);
