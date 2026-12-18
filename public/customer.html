@@ -375,6 +375,9 @@ const _ppipOpenApp=window.openApp;
 if(typeof _ppipOpenApp==='function')window.openApp=function(u){
   _ppipOpenApp(u);ppSetCustomerInfo(u);
 };
+// किसी एक राइड के लिए राइड स्क्रीन केवल पहली बार खोलें;
+// हर 5 सेकंड के स्टेटस अपडेट पर पेज को दोबारा स्क्रॉल न करें।
+let ppAutoOpenedRideId='';
 const _ppipRenderRide=window.renderCustomerRide;
 if(typeof _ppipRenderRide==='function')window.renderCustomerRide=function(ride){
   _ppipRenderRide(ride);
@@ -398,7 +401,11 @@ if(typeof _ppipRenderRide==='function')window.renderCustomerRide=function(ride){
   const call=document.getElementById('rideCall'),msg=document.getElementById('rideMessage');
   if(call)call.href=ride.driverPhone?'tel:'+ride.driverPhone:'#';
   if(msg)msg.href=ride.driverPhone?'sms:'+ride.driverPhone:'#';
-  if(localStorage.getItem('ppt_customer_ride_id'))window.customerNav('rides',document.querySelectorAll('.customer-bottom-nav button')[1]);
+  const savedRideId=localStorage.getItem('ppt_customer_ride_id');
+  if(savedRideId && savedRideId!==ppAutoOpenedRideId){
+    ppAutoOpenedRideId=savedRideId;
+    window.customerNav('rides',document.querySelectorAll('.customer-bottom-nav button')[1]);
+  }
 };
 window.addEventListener('load',()=>{
   try{ppSetCustomerInfo(JSON.parse(localStorage.getItem('ppt_u')||'null'));}catch(e){}
