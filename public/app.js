@@ -196,6 +196,7 @@ function openApp(u) {
 }
 function selV(t, l, el) { document.querySelectorAll('.v-card').forEach(x => x.classList.remove('active')); el.classList.add('active'); vType = t; document.getElementById('bookBtn').innerText = l + ' बुक करें'; }
 let ridePollTimer = null;
+let ridePollInFlight = false;
 
 function escapeRideText(v) {
   return String(v == null ? '' : v).replace(/[&<>"']/g, c =>
@@ -309,24 +310,49 @@ async function submitCustomerPayment(id) {
 
 async function pollCustomerRide(id) {
   if (!id || !authToken) return;
+  clearTimeout(ridePollTimer);
+  if (ridePollInFlight) return;
+
+  ridePollInFlight = true;
+  let terminal = false;
+
   try {
     const r = await fetch('/api/rides/' + encodeURIComponent(id) + '/status', {
       headers: { 'x-auth-token': authToken }
     });
     const d = await r.json();
-    if (!r.ok || !d.success) return;
-    renderCustomerRide(d.ride);
 
-    if (d.ride.status === 'CANCELLED' ||
-        (d.ride.status === 'COMPLETED' && d.ride.paymentStatus === 'PAID')) {
-      clearTimeout(ridePollTimer);
-      localStorage.removeItem('ppt_customer_ride_id');
-      return;
+    if (r.ok && d.success && d.ride) {
+      renderCustomerRide(d.ride);
+      terminal = d.ride.status === 'CANCELLED' ||
+        (d.ride.status === 'COMPLETED' && d.ride.paymentStatus === 'PAID');
+
+      if (terminal) {
+        localStorage.removeItem('ppt_customer_ride_id');
+      }
     }
-  } catch (e) {}
-  clearTimeout(ridePollTimer);
-  ridePollTimer = setTimeout(() => pollCustomerRide(id), 5000);
+  } catch (e) {
+    console.warn('Customer ride sync failed; retrying.');
+  } finally {
+    ridePollInFlight = false;
+    const savedId = rId || localStorage.getItem('ppt_customer_ride_id');
+    if (!terminal && savedId === id && authToken) {
+      ridePollTimer = setTimeout(() => pollCustomerRide(id), 3000);
+    }
+  }
 }
+
+window.addEventListener('online', () => {
+  const id = rId || localStorage.getItem('ppt_customer_ride_id');
+  if (id) pollCustomerRide(id);
+});
+
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) {
+    const id = rId || localStorage.getItem('ppt_customer_ride_id');
+    if (id) pollCustomerRide(id);
+  }
+});
 
 async function cancelMyRide() {
   const id = rId || localStorage.getItem('ppt_customer_ride_id');

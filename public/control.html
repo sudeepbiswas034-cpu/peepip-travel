@@ -793,15 +793,28 @@ function openDash() {
     await fetch('/api/admin/rates', { method:'POST', headers:{'Content-Type':'application/json','x-auth-token':tok}, body:JSON.stringify(body) }); alert('✅ रेट सेव!');
   }
   async function setFare(id) {
-    const r = await fetch('/api/rides/'+id+'/set-fare', { method:'POST', headers:{'Content-Type':'application/json','x-auth-token':tok}, body:JSON.stringify({km:document.getElementById('km-'+id).value, customFare:document.getElementById('cf-'+id).value}) });
-    const d = await r.json();
-    if (d.success) {
-      alert('✅ किराया भेज दिया गया!');
+    try {
+      const km = document.getElementById('km-' + id);
+      const cf = document.getElementById('cf-' + id);
+      const r = await fetch('/api/rides/' + encodeURIComponent(id) + '/set-fare', {
+        method:'POST',
+        headers:{'Content-Type':'application/json','x-auth-token':tok},
+        body:JSON.stringify({km:km ? km.value : '', customFare:cf ? cf.value : ''})
+      });
+      const d = await r.json();
+
+      if (!r.ok || !d.success) {
+        return alert(d.error || 'किराया सेव नहीं हुआ।');
+      }
+
+      if (km) km.value = '';
+      if (cf) cf.value = '';
       const active = document.activeElement;
       if (active && active.blur) active.blur();
-      loadAll();
-    } else {
-      alert(d.error || 'किराया सेव नहीं हुआ। कृपया दोबारा कोशिश करें।');
+      alert('✅ किराया भेज दिया गया!');
+      await loadAll();
+    } catch (error) {
+      alert('नेटवर्क समस्या। किराये की स्थिति दोबारा जाँचें।');
     }
   }
   async function verifyCustomerPayment(id, submittedReference) {
@@ -826,10 +839,36 @@ function openDash() {
     loadAll();
   }
 
+  const ppRideActionLocks = new Set();
+
   async function rideAct(id, action) {
-    const p = document.getElementById('pin-'+id);
-    const r = await fetch('/api/rides/'+id+'/action', { method:'POST', headers:{'Content-Type':'application/json','x-auth-token':tok}, body:JSON.stringify({action, pin:p?p.value:''}) });
-    const d = await r.json(); if (!d.success) return alert(d.error); loadAll();
+    const key = String(id) + ':' + String(action);
+    if (ppRideActionLocks.has(key)) return;
+    ppRideActionLocks.add(key);
+
+    try {
+      const p = document.getElementById('pin-' + id);
+      const r = await fetch('/api/rides/' + encodeURIComponent(id) + '/action', {
+        method: 'POST',
+        headers: {'Content-Type':'application/json','x-auth-token':tok},
+        body: JSON.stringify({action, pin:p ? p.value : ''})
+      });
+      const d = await r.json();
+
+      if (!r.ok || !d.success) {
+        alert(d.error || 'राइड अपडेट नहीं हुई।');
+        return;
+      }
+
+      if (action === 'START' && p) p.value = '';
+      const active = document.activeElement;
+      if (active && active.blur) active.blur();
+      await loadAll();
+    } catch (error) {
+      alert('नेटवर्क समस्या। कृपया राइड की स्थिति दोबारा जाँचें।');
+    } finally {
+      ppRideActionLocks.delete(key);
+    }
   }
   async function runAI() {
     document.getElementById('aiRep').innerText = '⏳ AI जाँच रहा है...';
@@ -1026,17 +1065,11 @@ function renderOwnerPayoutRequests(items) {
     </div>`).join('') : '<small>कोई लंबित भुगतान अनुरोध नहीं है।</small>';
 }
 
+let staffLoadInFlight = false;
 async function loadAll() {
-    if (!tok) return;
-
-    // Owner, Admin और Rider: किसी भी इनपुट में टाइप करते समय
-    // 4 सेकंड वाला ऑटो-रिफ्रेश DOM को दोबारा न बनाए।
-    const focused = document.activeElement;
-    if (focused && (
-      focused.tagName === 'INPUT' ||
-      focused.tagName === 'TEXTAREA' ||
-      focused.tagName === 'SELECT'
-    )) return;
+    if (!tok || staffLoadInFlight) return;
+    staffLoadInFlight = true;
+    try {
     if (myR === 'owner') {
       const sr = await fetch('/api/owner/staff', { headers:{'x-auth-token':tok} }); const sd = await sr.json();
       document.getElementById('aList').innerHTML = (sd.admins||[]).map(a => `<div class="item">🛡️ <b>${a.name}</b> (${a.username}) <button class="btn btn-r" style="float:right" onclick="delU('admin','${a.id}')">हटाएं</button></div>`).join('');
@@ -1093,9 +1126,18 @@ async function loadAll() {
     if (ridesBox && !ridesBox.contains(document.activeElement)) {
       ridesBox.innerHTML = rd.rides.length ? rd.rides.map(x => `<div class="item"><b>${x.id} [${x.cabType}]</b> • <span style="color:#facc15">${x.status}</span><br><b>${x.pickup} ➔ ${x.drop}</b> ${(x.lat !== undefined && x.lat !== null && x.lat !== '' && x.lng !== undefined && x.lng !== null && x.lng !== '' && Number.isFinite(Number(x.lat)) && Number.isFinite(Number(x.lng)) && Number(x.lat) >= -90 && Number(x.lat) <= 90 && Number(x.lng) >= -180 && Number(x.lng) <= 180) ? `<a href="https://www.google.com/maps?q=${Number(x.lat)},${Number(x.lng)}" target="_blank" rel="noopener" style="color:#38bdf8;font-size:11px;">[📍 कस्टमर Pickup Map]</a>` : ''}<br><small>👤 कस्टमर: <b>${x.customerName}</b> (${x.phone}) • समय: ${x.time}</small><br><small>🏍️ राइडर स्टेटस: <b>${x.driverName ? x.driverName + " (ली गई: " + (x.acceptedAt||"") + ")" : "⏳ अभी किसी राइडर ने नहीं ली"}</b></small><br><small>💰 किराया: <b>₹${x.fare}</b> (${x.distance} KM) ${x.split ? "• [Owner: ₹"+x.split.owner+" | Driver: ₹"+x.split.rider+"]" : ""}</small>${(myR==='owner'||myR==='admin')?`<div style="display:flex;gap:6px;margin-top:6px"><input id="km-${x.id}" type="number" placeholder="KM" style="margin:0"><input id="cf-${x.id}" type="number" placeholder="या ₹" style="margin:0"><button class="btn" style="width:auto;padding:0 12px" onclick="setFare('${x.id}')">सेव</button></div>`:''}<div style="margin-top:8px">${(myR==='rider'&&(x.status==='WAITING_OWNER_APPROVAL'||x.status==='FARE_CONFIRMED'))?`<button class="btn btn-g" onclick="rideAct('${x.id}','ACCEPT')">✅ स्वीकार करें</button>`:''}${myR==='rider'&&x.status==='ACCEPTED'?`<input id="pin-${x.id}" placeholder="कस्टमर PIN" style="margin:4px 0"><button class="btn" onclick="rideAct('${x.id}','START')">🚀 शुरू करें</button>`:''}${myR==='rider'&&x.status==='ON_TRIP'?`<button class="btn btn-g" onclick="rideAct('${x.id}','COMPLETE')">🏁 पूरी करें</button>`:''}</div></div>`).join('') : '<small>कोई बुकिंग नहीं।</small>';
     }
+    } catch (error) {
+      console.warn('Dashboard sync failed; next retry will continue.', error);
+    } finally {
+      staffLoadInFlight = false;
+    }
   }
   restoreStaffSession();
-  setInterval(loadAll, 4000);
+  setInterval(loadAll, 3000);
+  window.addEventListener('online', () => loadAll());
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) loadAll();
+  });
 </script>
 
   <div style="max-width:440px;margin:10px auto;padding:0 16px;text-align:right">
