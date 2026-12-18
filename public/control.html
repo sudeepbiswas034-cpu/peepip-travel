@@ -971,6 +971,15 @@ function renderOwnerPayoutRequests(items) {
 
 async function loadAll() {
     if (!tok) return;
+
+    // Owner, Admin और Rider: किसी भी इनपुट में टाइप करते समय
+    // 4 सेकंड वाला ऑटो-रिफ्रेश DOM को दोबारा न बनाए।
+    const focused = document.activeElement;
+    if (focused && (
+      focused.tagName === 'INPUT' ||
+      focused.tagName === 'TEXTAREA' ||
+      focused.tagName === 'SELECT'
+    )) return;
     if (myR === 'owner') {
       const sr = await fetch('/api/owner/staff', { headers:{'x-auth-token':tok} }); const sd = await sr.json();
       document.getElementById('aList').innerHTML = (sd.admins||[]).map(a => `<div class="item">🛡️ <b>${a.name}</b> (${a.username}) <button class="btn btn-r" style="float:right" onclick="delU('admin','${a.id}')">हटाएं</button></div>`).join('');
