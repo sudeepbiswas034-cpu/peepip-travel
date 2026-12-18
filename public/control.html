@@ -737,7 +737,15 @@ function openDash() {
   }
   async function setFare(id) {
     const r = await fetch('/api/rides/'+id+'/set-fare', { method:'POST', headers:{'Content-Type':'application/json','x-auth-token':tok}, body:JSON.stringify({km:document.getElementById('km-'+id).value, customFare:document.getElementById('cf-'+id).value}) });
-    const d = await r.json(); if (d.success) { alert('✅ किराया भेज दिया गया!'); loadAll(); }
+    const d = await r.json();
+    if (d.success) {
+      alert('✅ किराया भेज दिया गया!');
+      const active = document.activeElement;
+      if (active && active.blur) active.blur();
+      loadAll();
+    } else {
+      alert(d.error || 'किराया सेव नहीं हुआ। कृपया दोबारा कोशिश करें।');
+    }
   }
   async function verifyCustomerPayment(id, submittedReference) {
     const reference = prompt(
@@ -907,6 +915,9 @@ function updateOwnerRiderMap(rides) {
 function renderOwnerLiveBookings(items) {
   const box = document.getElementById('ownerLiveBookings');
   if (!box) return;
+  // मोबाइल पर टाइप करते समय हर 4 सेकंड में innerHTML बदलने से इनपुट का फोकस और कीबोर्ड बंद हो जाता है।
+  // लाइव बुकिंग कार्ड के अंदर कोई इनपुट/बटन सक्रिय हो तो उसे दोबारा रेंडर न करें।
+  if (box.contains(document.activeElement)) return;
   const rows = items || [];
   box.innerHTML = rows.length ? rows.map(x => {
     const gps = Number.isFinite(Number(x.lat)) && Number.isFinite(Number(x.lng))
