@@ -176,19 +176,75 @@ function recordFail(ip) {
 }
 
 const activeTokens = {};
+const STAFF_SESSION_ROLES = ['owner', 'admin', 'rider'];
+
+function staffTokenHash(token) {
+  return crypto.createHash('sha256').update(String(token)).digest('hex');
+}
+
+function safeStaffSessionUser(role, userObj) {
+  const u = userObj || {};
+  if (role === 'owner') return { name: u.name || 'Owner', gmail: u.gmail || '' };
+  if (role === 'admin') return { id: u.id || '', name: u.name || '', username: u.username || '' };
+  if (role === 'rider') return {
+    id: u.id || '', name: u.name || '', gmail: u.gmail || '',
+    phone: u.phone || '', vehicleNo: u.vehicleNo || '',
+    vehicleType: u.vehicleType || ''
+  };
+  return {};
+}
+
 function makeToken(role, userObj) {
-  const t = crypto.randomBytes(24).toString('hex');
-  activeTokens[t] = { role, user: userObj, exp: Date.now() + 86400000 };
+  const t = crypto.randomBytes(32).toString('hex');
+
+  if (STAFF_SESSION_ROLES.includes(role)) {
+    const db = getDB();
+    if (!Array.isArray(db.staffSessions)) db.staffSessions = [];
+    db.staffSessions.push({
+      tokenHash: staffTokenHash(t),
+      role,
+      user: safeStaffSessionUser(role, userObj),
+      createdAt: new Date().toISOString()
+    });
+    saveDB(db);
+  } else {
+    activeTokens[t] = { role, user: userObj, exp: Date.now() + 86400000 };
+  }
+
   return t;
 }
+
 function requireAuth(roles) {
   return (req, res, next) => {
     const token = req.headers['x-auth-token'] || String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
-    const sess = activeTokens[token];
-    if (!sess || Date.now() > sess.exp || !roles.includes(sess.role)) return res.status(403).json({ error: 'अनधिकृत एक्सेस' });
-    req.auth = sess; next();
+    let sess = activeTokens[token];
+
+    if (!sess && token) {
+      const db = getDB();
+      const saved = (db.staffSessions || []).find(x => x.tokenHash === staffTokenHash(token));
+      if (saved) sess = { role: saved.role, user: saved.user };
+    }
+
+    if (!sess || (sess.exp && Date.now() > sess.exp) || !roles.includes(sess.role)) {
+      return res.status(403).json({ error: 'अनधिकृत एक्सेस' });
+    }
+
+    req.auth = sess;
+    next();
   };
 }
+
+app.get('/api/session', requireAuth(STAFF_SESSION_ROLES), (req, res) => {
+  res.json({ success: true, role: req.auth.role, user: req.auth.user });
+});
+
+app.post('/api/logout', requireAuth(STAFF_SESSION_ROLES), (req, res) => {
+  const token = req.headers['x-auth-token'] || String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
+  const db = getDB();
+  db.staffSessions = (db.staffSessions || []).filter(x => x.tokenHash !== staffTokenHash(token));
+  saveDB(db);
+  res.json({ success: true });
+});
 
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
 app.get('/', (req, res) => res.redirect('/customer.html'));

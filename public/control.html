@@ -212,7 +212,7 @@ header{min-height:70px;padding:14px 22px;box-shadow:0 3px 18px #0008}
 </div>
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
       <span id="wTag" style="font-weight:bold;color:#facc15"></span>
-      <button onclick="sessionStorage.clear();location.reload()" style="background:#475569;color:#fff;border:none;padding:6px 12px;border-radius:8px;font-size:12px">लॉगआउट</button>
+      <button onclick="logoutStaff()" style="background:#475569;color:#fff;border:none;padding:6px 12px;border-radius:8px;font-size:12px">लॉगआउट</button>
     </div>
 
 
@@ -289,7 +289,12 @@ header{min-height:70px;padding:14px 22px;box-shadow:0 3px 18px #0008}
 </div>
 <script>
   let role = new URLSearchParams(location.search).get('role') || 'owner';
-  let tok = sessionStorage.getItem('ppt_t') || '', myR = sessionStorage.getItem('ppt_r') || '';
+  let tok = localStorage.getItem('ppt_t') || sessionStorage.getItem('ppt_t') || '';
+  let myR = localStorage.getItem('ppt_r') || sessionStorage.getItem('ppt_r') || '';
+  if (tok) localStorage.setItem('ppt_t', tok);
+  if (myR) localStorage.setItem('ppt_r', myR);
+  sessionStorage.removeItem('ppt_t');
+  sessionStorage.removeItem('ppt_r');
   const vehicleTypeNames = {bike:'🏍️ बाइक', car:'🚗 कार', cab:'🚕 कैब', auto:'🛺 ऑटो', transport:'🚚 ट्रांसपोर्ट'};
   function setRole(r) {
     role = r; ['owner','admin','rider'].forEach(x => document.getElementById('t-'+x).classList.toggle('active', x===r));
@@ -345,8 +350,60 @@ header{min-height:70px;padding:14px 22px;box-shadow:0 3px 18px #0008}
     if (role === 'rider' && !vehicleType) return alert('कृपया अपनी वाहन श्रेणी चुनें');
     const r = await fetch('/api/login', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({role, id:document.getElementById('lId').value.trim(), password:document.getElementById('lPass').value, vehicleType}) });
     const d = await r.json(); if (!d.success) return alert('❌ ' + d.error);
-    tok = d.token; myR = d.role; sessionStorage.setItem('ppt_t', tok); sessionStorage.setItem('ppt_r', myR); openDash();
+    tok = d.token; myR = d.role; localStorage.setItem('ppt_t', tok); localStorage.setItem('ppt_r', myR); openDash();
   }
+
+  async function logoutStaff() {
+    const currentToken = tok;
+    try {
+      if (currentToken) {
+        await fetch('/api/logout', {
+          method: 'POST',
+          headers: { 'x-auth-token': currentToken }
+        });
+      }
+    } catch (e) {
+      console.warn('Logout server request failed');
+    }
+    localStorage.removeItem('ppt_t');
+    localStorage.removeItem('ppt_r');
+    sessionStorage.removeItem('ppt_t');
+    sessionStorage.removeItem('ppt_r');
+    tok = '';
+    myR = '';
+    location.reload();
+  }
+
+  async function restoreStaffSession() {
+    const savedToken = localStorage.getItem('ppt_t');
+    if (!savedToken) return;
+
+    try {
+      const response = await fetch('/api/session', {
+        headers: { 'x-auth-token': savedToken }
+      });
+      const data = await response.json();
+
+      if (response.status === 403 || !data.success ||
+          !['owner', 'admin', 'rider'].includes(data.role)) {
+        localStorage.removeItem('ppt_t');
+        localStorage.removeItem('ppt_r');
+        tok = '';
+        myR = '';
+        return;
+      }
+
+      tok = savedToken;
+      myR = data.role;
+      role = data.role;
+      localStorage.setItem('ppt_r', myR);
+      setRole(myR);
+      openDash();
+    } catch (e) {
+      console.warn('Session restore network error; saved login retained.');
+    }
+  }
+
   function togglePortalMenu(id) {
   const el = document.getElementById(id);
   if (el) el.classList.toggle('open');
@@ -1037,6 +1094,7 @@ async function loadAll() {
       ridesBox.innerHTML = rd.rides.length ? rd.rides.map(x => `<div class="item"><b>${x.id} [${x.cabType}]</b> • <span style="color:#facc15">${x.status}</span><br><b>${x.pickup} ➔ ${x.drop}</b> ${(x.lat !== undefined && x.lat !== null && x.lat !== '' && x.lng !== undefined && x.lng !== null && x.lng !== '' && Number.isFinite(Number(x.lat)) && Number.isFinite(Number(x.lng)) && Number(x.lat) >= -90 && Number(x.lat) <= 90 && Number(x.lng) >= -180 && Number(x.lng) <= 180) ? `<a href="https://www.google.com/maps?q=${Number(x.lat)},${Number(x.lng)}" target="_blank" rel="noopener" style="color:#38bdf8;font-size:11px;">[📍 कस्टमर Pickup Map]</a>` : ''}<br><small>👤 कस्टमर: <b>${x.customerName}</b> (${x.phone}) • समय: ${x.time}</small><br><small>🏍️ राइडर स्टेटस: <b>${x.driverName ? x.driverName + " (ली गई: " + (x.acceptedAt||"") + ")" : "⏳ अभी किसी राइडर ने नहीं ली"}</b></small><br><small>💰 किराया: <b>₹${x.fare}</b> (${x.distance} KM) ${x.split ? "• [Owner: ₹"+x.split.owner+" | Driver: ₹"+x.split.rider+"]" : ""}</small>${(myR==='owner'||myR==='admin')?`<div style="display:flex;gap:6px;margin-top:6px"><input id="km-${x.id}" type="number" placeholder="KM" style="margin:0"><input id="cf-${x.id}" type="number" placeholder="या ₹" style="margin:0"><button class="btn" style="width:auto;padding:0 12px" onclick="setFare('${x.id}')">सेव</button></div>`:''}<div style="margin-top:8px">${(myR==='rider'&&(x.status==='WAITING_OWNER_APPROVAL'||x.status==='FARE_CONFIRMED'))?`<button class="btn btn-g" onclick="rideAct('${x.id}','ACCEPT')">✅ स्वीकार करें</button>`:''}${myR==='rider'&&x.status==='ACCEPTED'?`<input id="pin-${x.id}" placeholder="कस्टमर PIN" style="margin:4px 0"><button class="btn" onclick="rideAct('${x.id}','START')">🚀 शुरू करें</button>`:''}${myR==='rider'&&x.status==='ON_TRIP'?`<button class="btn btn-g" onclick="rideAct('${x.id}','COMPLETE')">🏁 पूरी करें</button>`:''}</div></div>`).join('') : '<small>कोई बुकिंग नहीं।</small>';
     }
   }
+  restoreStaffSession();
   setInterval(loadAll, 4000);
 </script>
 
