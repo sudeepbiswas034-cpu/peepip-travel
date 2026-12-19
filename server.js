@@ -1,12 +1,14 @@
 
-function calculatePeepipFare(vehicle, kmInput, seatsInput) {
+function calculatePeepipFare(vehicle, kmInput, seatsInput, rates = {}) {
     const v = String(vehicle || 'bike').toLowerCase();
     const km = Math.max(1, Number(kmInput) || 1);
     const seats = Math.max(1, Math.min(3, Number(seatsInput) || 1));
     if (v === 'bike') {
-        if (km <= 5) return 55;
-        if (km < 8) return Math.round(55 + (km - 5) * 8);
-        return Math.round(km * 7);
+        const config = rates && rates.bikeFare ? rates.bikeFare : {};
+        const baseKm = Number(config.baseKm) > 0 ? Number(config.baseKm) : 7;
+        const baseFare = Number(config.baseFare) > 0 ? Number(config.baseFare) : 55;
+        const extraPerKm = Number(config.extraPerKm) > 0 ? Number(config.extraPerKm) : 5;
+        return Math.round(km <= baseKm ? baseFare : baseFare + (km - baseKm) * extraPerKm);
     }
     if (v === 'auto') {
         const singleSeatFare = km <= 5 ? 55 : Math.round(55 + (km - 5) * 10);
@@ -864,7 +866,8 @@ app.post('/api/rides', requireAuth(['customer']), async (req, res) => {
     const seatCount = vehicle === 'auto'
       ? Math.max(1, Math.min(3, Math.floor(Number(seats) || 1)))
       : 1;
-    const fare = calculatePeepipFare(vehicle, distance, seatCount);
+    const db = getDB();
+    const fare = calculatePeepipFare(vehicle, distance, seatCount, db.rates);
 
     if (!Number.isFinite(fare) || fare <= 0) {
       return res.status(400).json({ success: false, error: 'किराया निर्धारित नहीं हो सका।' });
@@ -896,7 +899,6 @@ app.post('/api/rides', requireAuth(['customer']), async (req, res) => {
       time: new Date().toLocaleTimeString('hi-IN')
     };
 
-    const db = getDB();
     db.rides.unshift(ride);
     saveDB(db);
     const { pin, ...customerRide } = ride;
@@ -1120,14 +1122,48 @@ app.post('/api/rides/:id/live-gps', requireAuth(['rider']), (req, res) => {
   res.json({ success: true });
 });
 app.post('/api/admin/rates', requireAuth(['owner', 'admin']), (req, res) => {
-  const db = getDB(); db.rates = { bike: Number(req.body.bike)||6, auto: Number(req.body.auto)||10, car: Number(req.body.car)||14, cab: Number(req.body.cab)||18, transport: Number(req.body.transport)||25 };
-  saveDB(db); res.json({ success: true });
+  const db = getDB();
+  const current = db.rates || {};
+  const positive = (value, fallback) => {
+    if (value === undefined || value === null || value === '') return fallback;
+    const number = Number(value);
+    return Number.isFinite(number) && number > 0 ? number : NaN;
+  };
+
+  const bikeFare = {
+    baseKm: positive(req.body.baseKm, Number(current.bikeFare?.baseKm) || 7),
+    baseFare: positive(req.body.baseFare, Number(current.bikeFare?.baseFare) || 55),
+    extraPerKm: positive(req.body.extraPerKm, Number(current.bikeFare?.extraPerKm) || 5)
+  };
+
+  if (!Number.isFinite(bikeFare.baseKm) || bikeFare.baseKm < 0.1 || bikeFare.baseKm > 500 ||
+      !Number.isFinite(bikeFare.baseFare) || bikeFare.baseFare < 1 || bikeFare.baseFare > 100000 ||
+      !Number.isFinite(bikeFare.extraPerKm) || bikeFare.extraPerKm < 0.01 || bikeFare.extraPerKm > 100000) {
+    return res.status(400).json({ success: false, error: 'बाइक की दूरी और किराये की वैध दरें भरें।' });
+  }
+
+  const otherRates = {};
+  for (const [key, fallback] of Object.entries({bike:6, auto:10, car:14, cab:18, transport:25})) {
+    const value = positive(req.body[key], Number(current[key]) || fallback);
+    if (!Number.isFinite(value)) {
+      return res.status(400).json({ success: false, error: 'वाहन दरें शून्य से अधिक होनी चाहिए।' });
+    }
+    otherRates[key] = value;
+  }
+
+  db.rates = { ...current, ...otherRates, bikeFare };
+  saveDB(db);
+  res.json({ success: true, rates: db.rates });
 });
 app.post('/api/rides/:id/set-fare', requireAuth(['owner', 'admin']), (req, res) => {
   const db = getDB(), ride = db.rides.find(r => r.id === req.params.id);
   if (!ride) return res.status(404).json({ error: 'राइड नहीं मिली' });
   const perKm = db.rates[ride.cabType.toLowerCase()] || 10, dist = Number(req.body.km) || 0;
-  ride.distance = dist; ride.fare = Number(req.body.customFare) > 0 ? Number(req.body.customFare) : Math.round(dist * perKm);
+  const customFare = Number(req.body.customFare);
+  const vehicle = String(ride.cabType || '').toLowerCase();
+  ride.distance = dist;
+  ride.fare = customFare > 0 ? customFare :
+    (vehicle === 'bike' ? calculatePeepipFare('bike', dist, 1, db.rates) : Math.round(dist * perKm));
   ride.fareSetByAdmin = true; if (ride.status === 'WAITING_OWNER_APPROVAL') ride.status = 'FARE_CONFIRMED';
   saveDB(db); res.json({ success: true, ride });
 });

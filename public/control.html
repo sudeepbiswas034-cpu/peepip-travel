@@ -274,7 +274,10 @@ header{min-height:70px;padding:14px 22px;box-shadow:0 3px 18px #0008}
       <div class="card">
         <h3 style="margin-top:0">💰 प्रति KM रेट कंट्रोल</h3>
         <div class="grid2">
-          <div><small>Bike (₹/km)</small><input id="rt_bike" type="number"></div><div><small>Auto (₹/km)</small><input id="rt_auto" type="number"></div>
+          <div><small>Bike: आधार दूरी (KM)</small><input id="rt_bike_base_km" type="number" min="0.1" step="0.1"></div>
+          <div><small>Bike: आधार किराया (₹)</small><input id="rt_bike_base_fare" type="number" min="1" step="1"></div>
+          <div><small>Bike: अतिरिक्त प्रति KM (₹)</small><input id="rt_bike_extra_km" type="number" min="0.01" step="0.01"></div>
+          <div><small>Auto (₹/km)</small><input id="rt_auto" type="number"></div>
           <div><small>Car (₹/km)</small><input id="rt_car" type="number"></div><div><small>Cab (₹/km)</small><input id="rt_cab" type="number"></div>
           <div><small>Transport (₹/km)</small><input id="rt_transport" type="number"></div>
         </div>
@@ -729,7 +732,7 @@ function adminShowSection(section) {
   ridesCard.classList.add('hidden');
 
   let target = null;
-  if (section === 'rates') target = document.getElementById('rt_bike');
+  if (section === 'rates') target = document.getElementById('rt_bike_base_km');
   if (section === 'sos') target = document.getElementById('sosBox');
   if (section === 'rides') {
     ridesCard.classList.remove('hidden');
@@ -789,8 +792,28 @@ function openDash() {
     loadAll();
   }
   async function svRates() {
-    const body = { bike:document.getElementById('rt_bike').value, auto:document.getElementById('rt_auto').value, car:document.getElementById('rt_car').value, cab:document.getElementById('rt_cab').value, transport:document.getElementById('rt_transport').value };
-    await fetch('/api/admin/rates', { method:'POST', headers:{'Content-Type':'application/json','x-auth-token':tok}, body:JSON.stringify(body) }); alert('✅ रेट सेव!');
+    const body = {
+      baseKm:document.getElementById('rt_bike_base_km').value,
+      baseFare:document.getElementById('rt_bike_base_fare').value,
+      extraPerKm:document.getElementById('rt_bike_extra_km').value,
+      auto:document.getElementById('rt_auto').value,
+      car:document.getElementById('rt_car').value,
+      cab:document.getElementById('rt_cab').value,
+      transport:document.getElementById('rt_transport').value
+    };
+    try {
+      const r = await fetch('/api/admin/rates', {
+        method:'POST',
+        headers:{'Content-Type':'application/json','x-auth-token':tok},
+        body:JSON.stringify(body)
+      });
+      const d = await r.json();
+      if (!r.ok || !d.success) return alert('❌ ' + (d.error || 'रेट सेव नहीं हुए।'));
+      alert('✅ बाइक और अन्य वाहन दरें सेव हो गईं!');
+      loadAll();
+    } catch (error) {
+      alert('❌ नेटवर्क समस्या: रेट सेव नहीं हो सके।');
+    }
   }
   async function setFare(id) {
     try {
@@ -1119,7 +1142,9 @@ async function loadAll() {
         myR === 'rider' ? portalMoney(bal) : '₹' + bal;
     }
     if(rd.commissions&&myR==='owner'){['sys','rdr'].forEach((k,i)=>{const key=['ownerPct','riderPct'][i];const el=document.getElementById('cm_'+k);if(el&&document.activeElement!==el)el.value=rd.commissions[key];});} if (rd.rates && (myR==='owner'||myR==='admin')) {
-      ['bike','auto','car','cab','transport'].forEach(k => { const el=document.getElementById('rt_'+k); if(el && document.activeElement!==el) el.value=rd.rates[k]; });
+      const bikeFare = rd.rates.bikeFare || {baseKm:7, baseFare:55, extraPerKm:5};
+      [['rt_bike_base_km', bikeFare.baseKm], ['rt_bike_base_fare', bikeFare.baseFare], ['rt_bike_extra_km', bikeFare.extraPerKm]].forEach(([id,value]) => { const el=document.getElementById(id); if(el && document.activeElement!==el) el.value=value; });
+      ['auto','car','cab','transport'].forEach(k => { const el=document.getElementById('rt_'+k); if(el && document.activeElement!==el) el.value=rd.rates[k]; });
       document.getElementById('sosBox').innerHTML = rd.sosAlerts.length ? rd.sosAlerts.map(s => `<div class="item" style="border-color:#ef4444">🚨 ${s.phone} - <a href="${s.mapLink}" target="_blank" style="color:#facc15">मैप</a></div>`).join('') : '<small style="color:#4ade80">✅ सब सुरक्षित है।</small>';
     }
     const ridesBox = document.getElementById('ridesBox');
